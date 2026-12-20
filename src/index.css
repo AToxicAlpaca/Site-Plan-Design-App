@@ -431,7 +431,10 @@ textarea {
   padding: var(--space-1) var(--space-2);
   width: 100%;
 }
-input[type='checkbox'] {
+input[type='checkbox'],
+input[type='radio'] {
+  flex: none;
+  padding: 0;
   width: 18px;
   height: 18px;
   min-height: 0;
@@ -718,6 +721,74 @@ td.num {
   background: var(--color-background);
   border: 1px solid var(--color-border);
   padding: var(--space-2);
+}
+.menu.map-imagery {
+  position: absolute;
+  right: var(--space-3);
+  top: var(--space-3);
+  z-index: 900;
+}
+.map-imagery > .origin-button {
+  background: var(--color-background);
+}
+.menu-list.imagery-panel {
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  padding: var(--space-3);
+}
+.imagery-panel fieldset {
+  border: none;
+  padding: 0;
+  margin: 0 0 var(--space-2);
+  display: grid;
+  gap: var(--space-1);
+}
+.imagery-panel legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+.imagery-option {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.imagery-option.selected {
+  border-color: var(--info);
+}
+.imagery-option input {
+  margin-top: 3px;
+}
+.imagery-option > span {
+  display: grid;
+  gap: 2px;
+}
+.imagery-option .name {
+  font-weight: var(--font-weight-medium);
+}
+.imagery-option .detail,
+.imagery-option .note,
+.imagery-foot {
+  font-size: var(--font-size-label);
+  color: var(--color-text-secondary);
+}
+.imagery-option .note {
+  color: var(--color-text);
+}
+.imagery-foot {
+  margin: var(--space-2) 0 0;
+}
+.google-key {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+.google-key p {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-label);
 }
 .map-readout {
   position: absolute;

@@ -5,7 +5,8 @@ import { destination } from '../domain/geo';
 import { describeSite } from '../domain/sites';
 import type { SitePlan } from '../domain/types';
 import { iconSvg } from '../map/icons';
-import { LINE_STYLE, TILE_ATTRIBUTION, TILE_URL, ZONE_LABEL, ZONE_STYLE, zoneLabelText } from '../map/style';
+import { tileUrl, type TileSpec } from '../map/imagery';
+import { LINE_STYLE, ZONE_LABEL, ZONE_STYLE, zoneLabelText } from '../map/style';
 
 const VOICE = 'Tomorrow, "Arial Narrow", sans-serif';
 const MONO = '"IBM Plex Mono", ui-monospace, monospace';
@@ -25,12 +26,17 @@ export interface RenderOptions {
   visibleZones: ZoneKind[];
   showLabels: boolean;
   scale?: number;
-  imagery?: boolean;
+  /** The imagery shown on the map, or null to leave it out. */
+  tiles: TileSpec | null;
 }
 
 export interface RenderResult {
   canvas: HTMLCanvasElement;
-  imagery: 'ok' | 'blocked' | 'off';
+  /**
+   * ok: imagery drawn. blocked: the service didn't allow reading it back. none: the service sent no
+   * tiles for this view. excluded: the source's terms don't allow export. off: no imagery asked for.
+   */
+  imagery: 'ok' | 'blocked' | 'none' | 'excluded' | 'off';
 }
 
 /**
@@ -51,13 +57,14 @@ export async function renderPlan(map: L.Map, plan: SitePlan, analysis: Analysis,
   ctx.fillStyle = '#141414';
   ctx.fillRect(0, 0, size.x, size.y);
 
-  let imagery: RenderResult['imagery'] = opts.imagery === false ? 'off' : 'ok';
-  if (imagery === 'ok') {
-    const ok = await drawTiles(ctx, map, size);
+  const tiles = opts.tiles;
+  let imagery: RenderResult['imagery'] = !tiles ? 'off' : tiles.exportable ? 'ok' : 'excluded';
+  if (tiles && imagery === 'ok') {
+    const drawn = await drawTiles(ctx, map, tiles);
     // Reading pixels throws if a tile tainted the canvas.
     try {
       ctx.getImageData(0, 0, 1, 1);
-      if (!ok) imagery = 'blocked';
+      if (!drawn) imagery = 'none';
     } catch {
       imagery = 'blocked';
     }
@@ -94,9 +101,10 @@ async function loadIcons(plan: SitePlan): Promise<IconSet> {
   return set;
 }
 
-async function drawTiles(ctx: CanvasRenderingContext2D, map: L.Map, size: L.Point): Promise<boolean> {
+/** Draws the tiles under the view and returns how many arrived. */
+async function drawTiles(ctx: CanvasRenderingContext2D, map: L.Map, tiles: TileSpec): Promise<number> {
   const zoom = Math.round(map.getZoom());
-  const tz = Math.min(zoom, 19);
+  const tz = Math.min(zoom, tiles.maxNativeZoom);
   const f = 2 ** (zoom - tz);
   const tile = 256 * f;
   const pb = map.getPixelBounds();
@@ -105,7 +113,7 @@ async function drawTiles(ctx: CanvasRenderingContext2D, map: L.Map, size: L.Poin
   const jobs: Promise<boolean>[] = [];
   for (let tx = Math.floor(min.x / tile); tx <= Math.floor(max.x / tile); tx++) {
     for (let ty = Math.floor(min.y / tile); ty <= Math.floor(max.y / tile); ty++) {
-      const url = TILE_URL.replace('{z}', String(tz)).replace('{x}', String(tx)).replace('{y}', String(ty));
+      const url = tileUrl(tiles.url, tz, tx, ty);
       jobs.push(
         loadImage(url).then((img) => {
           if (!img) return false;
@@ -116,8 +124,7 @@ async function drawTiles(ctx: CanvasRenderingContext2D, map: L.Map, size: L.Poin
     }
   }
   const res = await Promise.all(jobs);
-  void size;
-  return res.length > 0 && res.every(Boolean);
+  return res.filter(Boolean).length;
 }
 
 function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, color = '#fff') {
@@ -290,7 +297,15 @@ function drawTitleBlock(
   ctx.fillText(`${date} · ${warning} warning${warning === 1 ? '' : 's'}, ${caution} caution${caution === 1 ? '' : 's'}`, 16, y0 + 72);
   ctx.fillStyle = '#8a8a8a';
   ctx.font = `400 10px ${SANS}`;
-  ctx.fillText(imagery === 'ok' ? TILE_ATTRIBUTION : imagery === 'blocked' ? 'Imagery not included: the tile service blocked export. Plan drawn to scale.' : 'Imagery off. Plan drawn to scale.', 16, y0 + h - 22);
+  const credit = opts.tiles ? `${opts.tiles.attribution}${opts.tiles.attributionUrl ? ` (${opts.tiles.attributionUrl})` : ''}` : '';
+  const imageryNote = {
+    ok: credit,
+    blocked: 'Imagery not included: the tile service blocked export. Plan drawn to scale.',
+    none: 'No imagery available for this view. Plan drawn to scale.',
+    excluded: 'Imagery not included: Google imagery can’t be exported. Plan drawn to scale.',
+    off: 'Imagery off. Plan drawn to scale.',
+  }[imagery];
+  ctx.fillText(imageryNote, 16, y0 + h - 22, size.x - 32);
 
   // Scale bar
   const c = map.getCenter();
