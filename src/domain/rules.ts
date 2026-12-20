@@ -136,9 +136,15 @@ export const GAS_GAMMA: Record<string, number> = {
   air: 1.4,
   helium: 1.66,
   oxygen: 1.4,
+  'gaseous oxygen': 1.4,
+  'liquid oxygen': 1.4,
+  argon: 1.67,
   'nitrous oxide': 1.27,
   'carbon dioxide': 1.29,
 };
+
+/** Ratio of specific heats for the Brode equation; 1.4 when the gas is not in the table. */
+export const gammaOf = (gas: unknown) => GAS_GAMMA[String(gas ?? '').toLowerCase()] ?? 1.4;
 
 /** Brode stored energy of a gas volume, J. Gauge pressure in MPa, volume in litres. */
 export function brodeEnergyJ(gaugeMPa: number, volumeL: number, gamma: number): number {

@@ -1,4 +1,4 @@
-import { typeOf } from '../domain/catalog';
+import { traitsOf, typeOf } from '../domain/catalog';
 import { ACTIVITIES, PHASES, PPE, ROLES, requiredPpe, roleName } from '../domain/personnel';
 import { newPerson } from '../domain/plan';
 import { RED_FLAG_MAX_CREW } from '../domain/rules';
@@ -10,7 +10,8 @@ export function PersonnelPanel({ plan }: { plan: SitePlan }) {
   const crew = plan.personnel.filter((p) => p.redFlagCrew).length;
   const stations = plan.elements.filter((e) => {
     const t = typeOf(e.type);
-    return t.geometry !== 'line' && (t.traits.occupied || t.traits.launchSource || e.type === 'gse-panel' || e.type === 'marshalling-area');
+    const tr = traitsOf(e);
+    return t.geometry !== 'line' && (tr.occupied || tr.launchSource || e.type === 'gse-panel' || e.type === 'marshalling-area');
   });
   const lcp = plan.elements.find((e) => e.type === 'launch-control-point');
 
@@ -18,7 +19,7 @@ export function PersonnelPanel({ plan }: { plan: SitePlan }) {
     <div className="section">
       <h2>Personnel</h2>
       <p className="muted" style={{ marginTop: 4 }}>
-        Who is on site, what they handle, their PPE and where they are in each phase. Red flag allows at most {RED_FLAG_MAX_CREW} arming crew at the pad; everyone else is at the launch control point (Supplement 5.1.4).
+        Who is on site, what they handle, their PPE and where they are in each phase. Red flag allows at most {RED_FLAG_MAX_CREW} arming crew at the pad; everyone else is at the launch control point.
       </p>
       <div className="row" style={{ marginBottom: 12 }}>
         <button className="primary" onClick={() => dispatch({ type: 'add-person', person: newPerson(plan.personnel.length + 1) })}>

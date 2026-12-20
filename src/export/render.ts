@@ -2,8 +2,9 @@ import type L from 'leaflet';
 import { outline, type Analysis, type ZoneKind } from '../domain/analysis';
 import { typeOf } from '../domain/catalog';
 import { destination } from '../domain/geo';
-import { siteById } from '../domain/sites';
+import { describeSite } from '../domain/sites';
 import type { SitePlan } from '../domain/types';
+import { iconSvg } from '../map/icons';
 import { LINE_STYLE, TILE_ATTRIBUTION, TILE_URL, ZONE_LABEL, ZONE_STYLE, zoneLabelText } from '../map/style';
 
 const VOICE = 'Tomorrow, "Arial Narrow", sans-serif';
@@ -68,10 +69,29 @@ export async function renderPlan(map: L.Map, plan: SitePlan, analysis: Analysis,
     }
   }
 
-  drawOverlay(ctx, map, plan, analysis, opts);
+  const icons = await loadIcons(plan);
+  drawOverlay(ctx, map, plan, analysis, opts, icons);
   drawNorthArrow(ctx, size.x - 40, 48);
   drawTitleBlock(ctx, map, plan, analysis, opts, size, titleH, imagery);
   return { canvas, imagery };
+}
+
+type IconSet = Map<string, HTMLImageElement>;
+const INKS = ['#ffffff', '#ff453a', '#f2a900'];
+
+async function loadIcons(plan: SitePlan): Promise<IconSet> {
+  const set: IconSet = new Map();
+  const types = [...new Set(plan.elements.map((e) => e.type))];
+  await Promise.all(
+    types.flatMap((t) =>
+      INKS.map(async (ink) => {
+        const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(iconSvg(t, ink, 16))}`;
+        const img = await loadImage(url);
+        if (img) set.set(`${t}|${ink}`, img);
+      }),
+    ),
+  );
+  return set;
 }
 
 async function drawTiles(ctx: CanvasRenderingContext2D, map: L.Map, size: L.Point): Promise<boolean> {
@@ -109,7 +129,7 @@ function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   ctx.fillText(text, x, y);
 }
 
-function drawOverlay(ctx: CanvasRenderingContext2D, map: L.Map, plan: SitePlan, analysis: Analysis, opts: RenderOptions) {
+function drawOverlay(ctx: CanvasRenderingContext2D, map: L.Map, plan: SitePlan, analysis: Analysis, opts: RenderOptions, icons: IconSet) {
   const pt = (p: { lat: number; lng: number }) => map.latLngToContainerPoint([p.lat, p.lng]);
   // Zones
   for (const z of analysis.zones) {
@@ -183,23 +203,30 @@ function drawOverlay(ctx: CanvasRenderingContext2D, map: L.Map, plan: SitePlan, 
     const anchor = t.geometry === 'point' ? e.points[0] : e.points[Math.floor(e.points.length / 2)];
     const c = pt(anchor);
     if (t.geometry === 'point') {
-      ctx.font = `700 11px ${VOICE}`;
-      const code = t.code + (flagged ? (flagged.severity === 'warning' ? ' WARN' : ' CAUT') : '');
-      const w = ctx.measureText(code).width + 8;
+      ctx.font = `700 10px ${VOICE}`;
+      const flag = flagged ? (flagged.severity === 'warning' ? 'WARN' : 'CAUT') : '';
+      const fw = flag ? ctx.measureText(flag).width + 8 : 0;
+      const w = 22 + fw;
       ctx.fillStyle = 'rgba(11,11,11,0.85)';
-      ctx.fillRect(c.x - w / 2, c.y - 9, w, 18);
+      ctx.fillRect(c.x - 11, c.y - 11, w, 22);
       ctx.strokeStyle = ink;
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(c.x - w / 2, c.y - 9, w, 18);
-      ctx.fillStyle = ink;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(code, c.x, c.y + 1);
+      ctx.strokeRect(c.x - 11, c.y - 11, w, 22);
+      const img = icons.get(`${e.type}|${ink}`);
+      if (img) ctx.drawImage(img, c.x - 8, c.y - 8, 16, 16);
+      if (flag) {
+        ctx.fillStyle = ink;
+        ctx.fillRect(c.x + 11, c.y - 11, fw, 22);
+        ctx.fillStyle = '#000';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(flag, c.x + 15, c.y + 1);
+      }
     }
     if (opts.showLabels) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      halo(ctx, e.label, c.x, c.y + (t.geometry === 'point' ? 12 : 4), `400 11px ${SANS}`);
+      halo(ctx, e.label, c.x, c.y + (t.geometry === 'point' ? 14 : 4), `400 11px ${SANS}`);
     }
   }
 }
@@ -246,7 +273,7 @@ function drawTitleBlock(
   ctx.fillRect(0, y0, size.x, h);
   ctx.fillStyle = '#3a3a3a';
   ctx.fillRect(0, y0, size.x, 1);
-  const site = siteById(plan.siteId);
+  const site = describeSite(plan.origin);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillStyle = '#a3a3a3';

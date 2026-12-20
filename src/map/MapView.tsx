@@ -4,6 +4,7 @@ import { outline, type Analysis, type ZoneKind } from '../domain/analysis';
 import { typeOf } from '../domain/catalog';
 import { destination } from '../domain/geo';
 import type { ElementTypeId, LatLng, SiteElement, SitePlan } from '../domain/types';
+import { iconSvg } from './icons';
 import { LINE_STYLE, TILE_ATTRIBUTION, TILE_MAX_ZOOM, TILE_URL, ZONE_LABEL, ZONE_STYLE, zoneLabelText } from './style';
 
 export interface MapApi {
@@ -124,6 +125,15 @@ export function MapView(props: Props) {
 
     for (const e of plan.elements) drawElement(group, e, e.id === selectedId, severityFor(analysis, e.id), showLabels);
 
+    // Site origin
+    group.addLayer(
+      L.marker([plan.origin.lat, plan.origin.lng], {
+        interactive: false,
+        keyboard: false,
+        icon: L.divIcon({ className: 'origin-icon', html: '<span></span>', iconSize: [22, 22], iconAnchor: [11, 11] }),
+      }),
+    );
+
     // Draft line/area while placing.
     if (props.placing && props.draft.length) {
       const pts = props.draft.map((p) => [p.lat, p.lng] as [number, number]);
@@ -158,11 +168,12 @@ export function MapView(props: Props) {
         group.addLayer(L.polyline([[c.lat, c.lng], [tip.lat, tip.lng]], { color: selected ? sel : ink, weight: 2, interactive: false }));
       }
       const flag = sev ? `<span class="flag ${sev}">${sev === 'w' ? 'WARN' : 'CAUT'}</span>` : '';
+      const color = selected ? sel : sev === 'w' ? '#ff453a' : sev === 'c' ? '#f2a900' : '#ffffff';
       const icon = L.divIcon({
-        className: `el-icon${selected ? ' selected' : ''}`,
-        html: `<span class="sym">${esc(type.code)}${flag}</span>`,
-        iconSize: [60, 22],
-        iconAnchor: [30, 11],
+        className: `el-icon${selected ? ' selected' : ''}${sev ? ` sev-${sev}` : ''}`,
+        html: `<span class="sym">${iconSvg(e.type, color, 16)}${flag}</span>`,
+        iconSize: [sev ? 64 : 26, 26],
+        iconAnchor: [13, 13],
       });
       const m = L.marker([c.lat, c.lng], {
         icon,

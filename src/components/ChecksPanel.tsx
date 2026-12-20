@@ -1,4 +1,5 @@
 import type { Analysis } from '../domain/analysis';
+import { Collapsible } from './Collapsible';
 import type { Severity } from '../domain/types';
 
 export const SEVERITY_LABEL: Record<Severity, string> = {
@@ -36,18 +37,14 @@ const ICON: Record<Severity, string> = { warning: '▲', caution: '◆', info: '
 
 export function ChecksPanel({ analysis, onSelect }: { analysis: Analysis; onSelect: (id: string) => void }) {
   return (
-    <div className="section" aria-labelledby="checks-h">
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-        <h2 id="checks-h">Safety checks</h2>
-        <StatusSummary analysis={analysis} />
-      </div>
+    <Collapsible id="checks" title="Safety checks" extra={<StatusSummary analysis={analysis} />}>
       {analysis.checks.length === 0 ? (
         <p className="muted">No issues found. Checks run against the placed elements and the personnel plan.</p>
       ) : (
         <ul className="checks">
           {analysis.checks.map((c) => (
             <li key={c.id} className={c.severity}>
-              <button onClick={() => c.elementIds[0] && onSelect(c.elementIds[0])} disabled={!c.elementIds.length}>
+              <button onClick={() => c.elementIds[0] && onSelect(c.elementIds[0])} disabled={!c.elementIds.length} title={c.source}>
                 <div className="head">
                   <span className={`badge ${c.severity}`}>
                     {ICON[c.severity]} {SEVERITY_LABEL[c.severity]}
@@ -55,12 +52,11 @@ export function ChecksPanel({ analysis, onSelect }: { analysis: Analysis; onSele
                   <span className="label">{c.area}</span>
                 </div>
                 <div>{c.message}</div>
-                <div className="src">{c.source}</div>
               </button>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </Collapsible>
   );
 }

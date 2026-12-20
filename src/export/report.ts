@@ -1,9 +1,9 @@
 import { analyze, anchorOf, dimensions, referenceElement, zonesFor } from '../domain/analysis';
-import { typeOf } from '../domain/catalog';
+import { traitsOf, typeOf } from '../domain/catalog';
 import { equipmentList, inventory } from '../domain/equipment';
 import { compass } from '../domain/geo';
 import { activityName, PHASES, ppeName, roleName } from '../domain/personnel';
-import { siteById } from '../domain/sites';
+import { describeSite } from '../domain/sites';
 import type { SitePlan } from '../domain/types';
 import { fmtBearing, fmtLatLng, fmtM } from '../format';
 
@@ -12,7 +12,7 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.ch
 /** Printable site plan report. Open it and print to PDF for the Launch Canada submission. */
 export function buildReport(plan: SitePlan, imageDataUrl: string | null): string {
   const a = analyze(plan);
-  const site = siteById(plan.siteId);
+  const site = describeSite(plan.origin);
   const ref = referenceElement(plan);
   const dims = new Map(dimensions(plan).map((d) => [d.elementId, d]));
   const byId = new Map(plan.elements.map((e) => [e.id, e]));
@@ -23,7 +23,7 @@ export function buildReport(plan: SitePlan, imageDataUrl: string | null): string
   };
   const date = new Date().toISOString().slice(0, 10);
   const terrain = plan.elements.filter((e) => typeOf(e.type).traits.terrain);
-  const occupied = plan.elements.filter((e) => typeOf(e.type).traits.occupied);
+  const occupied = plan.elements.filter((e) => traitsOf(e).occupied);
   const sev = { warning: 'WARNING', caution: 'CAUTION', info: 'ADVISORY', nominal: 'NOMINAL' };
 
   const zonesRows = plan.elements.flatMap((e) =>

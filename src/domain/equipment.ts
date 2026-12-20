@@ -1,4 +1,4 @@
-import { typeOf } from './catalog';
+import { traitsOf, typeOf } from './catalog';
 import { PPE, requiredPpe } from './personnel';
 import { SOURCES } from './rules';
 import type { SitePlan } from './types';
@@ -19,10 +19,10 @@ const sumQty = (plan: SitePlan, type: string) =>
 
 /** Safety equipment the plan calls for, derived from elements, activities and the documents. */
 export function equipmentList(plan: SitePlan): EquipmentLine[] {
-  const hasLaunch = plan.elements.some((e) => typeOf(e.type).traits.launchSource);
-  const hasPyro = hasLaunch || plan.elements.some((e) => typeOf(e.type).traits.pyro);
+  const hasLaunch = plan.elements.some((e) => traitsOf(e).launchSource);
+  const hasPyro = hasLaunch || plan.elements.some((e) => traitsOf(e).pyro);
   const hasHazard = plan.elements.some((e) => {
-    const t = typeOf(e.type).traits;
+    const t = traitsOf(e);
     return t.pressureVessel || t.pyro || t.launchSource;
   });
   const lines: EquipmentLine[] = [
@@ -58,7 +58,7 @@ export interface InventoryRow {
 export function inventory(plan: SitePlan): InventoryRow[] {
   const rows: InventoryRow[] = [];
   for (const e of plan.elements) {
-    const t = typeOf(e.type);
+    const t = { ...typeOf(e.type), traits: traitsOf(e) };
     const p = e.params;
     let category = '';
     let amount = '';
@@ -80,12 +80,15 @@ export function inventory(plan: SitePlan): InventoryRow[] {
     } else if (t.traits.safetyGear) {
       category = 'Safety gear';
       amount = String(p.spec ?? '');
+    } else if (typeOf(e.type).category === 'other' && t.traits.energetic) {
+      category = 'Other hazardous';
+      amount = [p.description, p.amount].filter(Boolean).join(', ');
     } else if (e.type === 'anchor-point') {
       category = 'Anchoring';
       amount = [p.anchorType, p.size].filter(Boolean).join(', ');
     } else continue;
     rows.push({ category, item: t.name, label: e.label, quantity: e.quantity, amount, needsAmount: category !== 'Safety gear', elementId: e.id });
   }
-  const order = ['Propellant (on vehicle)', 'Oxidizer', 'Compressed gas', 'Fuel', 'Pyrotechnics', 'Generator', 'Anchoring', 'Safety gear'];
+  const order = ['Propellant (on vehicle)', 'Oxidizer', 'Compressed gas', 'Fuel', 'Pyrotechnics', 'Generator', 'Other hazardous', 'Anchoring', 'Safety gear'];
   return rows.sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
 }
