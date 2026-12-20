@@ -5,7 +5,8 @@ import { typeOf } from '../domain/catalog';
 import { destination } from '../domain/geo';
 import type { ElementTypeId, LatLng, SiteElement, SitePlan } from '../domain/types';
 import { iconSvg } from './icons';
-import { LINE_STYLE, TILE_ATTRIBUTION, TILE_MAX_ZOOM, TILE_URL, ZONE_LABEL, ZONE_STYLE, zoneLabelText } from './style';
+import type { TileSpec } from './imagery';
+import { LINE_STYLE, TILE_MAX_ZOOM, ZONE_LABEL, ZONE_STYLE, zoneLabelText } from './style';
 
 export interface MapApi {
   map: L.Map;
@@ -14,6 +15,7 @@ export interface MapApi {
 interface Props {
   plan: SitePlan;
   analysis: Analysis;
+  tiles: TileSpec | null;
   selectedId: string;
   placing: ElementTypeId | null;
   draft: LatLng[];
@@ -60,12 +62,6 @@ export function MapView(props: Props) {
       doubleClickZoom: false,
       keyboard: true,
     });
-    L.tileLayer(TILE_URL, {
-      maxZoom: TILE_MAX_ZOOM,
-      maxNativeZoom: 19,
-      attribution: TILE_ATTRIBUTION,
-      crossOrigin: 'anonymous',
-    }).addTo(map);
     L.control.scale({ metric: true, imperial: true, maxWidth: 160 }).addTo(map);
     layers.current = L.layerGroup().addTo(map);
     map.on('click', (e: L.LeafletMouseEvent) => cb.current.onMapClick({ lat: e.latlng.lat, lng: e.latlng.lng }));
@@ -81,6 +77,37 @@ export function MapView(props: Props) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Imagery layer: rebuilt when the source, session or zoom limit changes.
+  const tileLayer = useRef<L.TileLayer | null>(null);
+  const tiles = props.tiles;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    tileLayer.current?.remove();
+    tileLayer.current = null;
+    if (!tiles) return;
+    const layer = L.tileLayer(tiles.url, {
+      maxZoom: TILE_MAX_ZOOM,
+      maxNativeZoom: tiles.maxNativeZoom,
+      crossOrigin: 'anonymous',
+      bounds: tiles.bounds ? L.latLngBounds(tiles.bounds) : undefined,
+    });
+    layer.addTo(map).bringToBack();
+    tileLayer.current = layer;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tiles?.key, tiles?.url]);
+
+  // Imagery credit in the map corner. Google's changes with the view, so it is managed here rather than on the layer.
+  const credit = tiles ? (tiles.attributionUrl ? `<a href="${esc(tiles.attributionUrl)}" target="_blank" rel="noopener noreferrer">${esc(tiles.attribution)}</a>` : esc(tiles.attribution)) : '';
+  useEffect(() => {
+    const ctl = mapRef.current?.attributionControl;
+    if (!ctl || !credit) return;
+    ctl.addAttribution(credit);
+    return () => {
+      ctl.removeAttribution(credit);
+    };
+  }, [credit]);
 
   // Cursor while placing.
   useEffect(() => {

@@ -10,6 +10,19 @@ A web app for planning Launch Canada Advanced launch and static test sites, buil
 
 Side panels collapse and resize (drag their inner edge, or focus it and use the arrow keys), and element groups, checks and the zone legend fold away. Plans save in the browser automatically. Use **Export and files → Download site plan file** to keep or share one.
 
+## Imagery
+
+Pick the background with the **Imagery** button at the top right of the map. The choice is saved in your browser, not in the plan file.
+
+| Source | Detail | Date | Notes |
+|---|---|---|---|
+| Esri World Imagery | about 0.5 m | varies; **November 2011** at the Launch Canada site | Default. Sharp but old in rural Canada. |
+| Ontario aerial photography ([LIO Imagery Web Map Service](https://geohub.lio.gov.on.ca/)) | about 0.4 m at the site | varies by area; Forest Resources Inventory flights from 2018 around Timmins | Ontario only. Open Government Licence – Ontario. At the Launch Canada site it was flown before the clearing. |
+| Sentinel-2 cloudless 2025 ([EOX](https://cloudless.eox.at)) | 10 m | summer 2025 | Newest free imagery. Shows current roads and clearings, not equipment. CC BY-NC-SA 4.0 (non-commercial). |
+| Google satellite ([Map Tiles API](https://developers.google.com/maps/documentation/tile/satellite)) | matches Google Maps | matches Google Maps | Needs your own API key with the Map Tiles API turned on. Google gives 100,000 tiles a month free but requires a billing account. The key stays in your browser's storage only; restrict it in Google Cloud to the app's web address. Google's terms don't allow exporting its tiles, so image exports leave the imagery out; the credit is shown as the text "Google Maps" with Google's copyright for the view. |
+
+Image exports draw the imagery shown on the map, with its credit in the title block.
+
 ## Rules the checks use
 
 | Check | Source |
@@ -39,7 +52,7 @@ npm test
 npm run build
 ```
 
-React, TypeScript, Vite and Leaflet, with Lucide icons. Imagery is Esri World Imagery. The GitHub Actions workflow tests every pull request and deploys `main` to GitHub Pages (turn Pages on under **Settings → Pages → Source: GitHub Actions**).
+React, TypeScript, Vite and Leaflet, with Lucide icons. Imagery sources are in [`src/map/imagery.ts`](src/map/imagery.ts). The GitHub Actions workflow tests every pull request and deploys `main` to GitHub Pages (turn Pages on under **Settings → Pages → Source: GitHub Actions**).
 
 ## Style
 

@@ -5,6 +5,7 @@ import { newPlan, parsePlan } from '../domain/plan';
 import type { SitePlan } from '../domain/types';
 import { elementsCsv, inventoryCsv, toGeoJSON } from '../export/data';
 import { renderPlan } from '../export/render';
+import type { TileSpec } from '../map/imagery';
 import { buildReport } from '../export/report';
 import { buildModel, MODEL_RADIUS_M, toAsciiStl } from '../export/stl';
 import { download, slug } from '../format';
@@ -14,6 +15,7 @@ export function ExportMenu({
   plan,
   analysis,
   map,
+  tiles,
   visibleZones,
   showLabels,
   onMessage,
@@ -21,6 +23,7 @@ export function ExportMenu({
   plan: SitePlan;
   analysis: Analysis;
   map: L.Map | null;
+  tiles: TileSpec | null;
   visibleZones: ZoneKind[];
   showLabels: boolean;
   onMessage: (m: { text: string; error?: boolean } | null) => void;
@@ -47,9 +50,14 @@ export function ExportMenu({
 
   async function image() {
     if (!map) return null;
-    const r = await renderPlan(map, plan, analysis, { visibleZones, showLabels });
-    if (r.imagery === 'blocked')
-      onMessage({ text: 'The imagery service did not allow export, so the image shows the plan on a plain background.' });
+    const r = await renderPlan(map, plan, analysis, { visibleZones, showLabels, tiles });
+    const notes: Partial<Record<typeof r.imagery, string>> = {
+      blocked: 'The imagery service did not allow export, so the image shows the plan on a plain background.',
+      none: 'The imagery service sent nothing for this view, so the image shows the plan on a plain background.',
+      excluded: 'Google’s terms don’t allow exporting its imagery, so the image shows the plan on a plain background. Switch to Ontario, Sentinel-2 or Esri imagery to include it.',
+    };
+    const note = notes[r.imagery];
+    if (note) onMessage({ text: note });
     return r.canvas;
   }
 

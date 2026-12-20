@@ -7,6 +7,7 @@ import { OriginControl } from './components/OriginControl';
 import { SidePanel } from './components/SidePanel';
 import { EquipmentPanel } from './components/EquipmentPanel';
 import { ExportMenu } from './components/ExportMenu';
+import { ImageryControl } from './components/ImageryControl';
 import { Inspector } from './components/Inspector';
 import { Legend } from './components/Legend';
 import { Palette } from './components/Palette';
@@ -20,6 +21,7 @@ import type { ElementTypeId, LatLng } from './domain/types';
 import { fmtBearing, fmtLatLng, fmtM } from './format';
 import { MapView } from './map/MapView';
 import { DEFAULT_VISIBLE_ZONES } from './map/style';
+import { useImagery } from './map/useImagery';
 import { usePlan } from './state/store';
 
 type Tab = 'elements' | 'personnel' | 'equipment';
@@ -37,6 +39,7 @@ export default function App() {
   const [cursor, setCursor] = useState<LatLng | null>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const imagery = useImagery(map);
   const [layout, setLayout] = useState(() => {
     const d = { left: 300, right: 360, leftCollapsed: false, rightCollapsed: false };
     try {
@@ -192,7 +195,7 @@ export default function App() {
             {theme === 'light' ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
           </button>
         </div>
-        <ExportMenu plan={plan} analysis={analysis} map={map} visibleZones={visibleZones} showLabels={showLabels} onMessage={setMessage} />
+        <ExportMenu plan={plan} analysis={analysis} map={map} tiles={imagery.tiles} visibleZones={visibleZones} showLabels={showLabels} onMessage={setMessage} />
       </header>
 
       <SidePanel side="left" label="Plan tools" width={layout.left} collapsed={layout.leftCollapsed} onWidth={(w) => setLayoutPart({ left: w })} onCollapsed={(c) => setLayoutPart({ leftCollapsed: c })}>
@@ -212,6 +215,7 @@ export default function App() {
         <MapView
           plan={plan}
           analysis={analysis}
+          tiles={imagery.tiles}
           selectedId={selectedId}
           placing={placing}
           draft={draft}
@@ -249,6 +253,7 @@ export default function App() {
             </button>
           </div>
         )}
+        <ImageryControl imagery={imagery} />
         <Legend
           analysis={analysis}
           visible={visibleZones}

@@ -55,8 +55,5 @@ export const LINE_STYLE: Record<string, { color: string; dash?: string; weight: 
   'vehicle-route': { color: '#d6d6d6', weight: 4, dash: '12 6' },
 };
 
-export const TILE_URL =
-  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-export const TILE_ATTRIBUTION =
-  'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community';
+/** Deepest map zoom. Beyond each source's own deepest level, its tiles are enlarged. */
 export const TILE_MAX_ZOOM = 20;
