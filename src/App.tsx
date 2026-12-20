@@ -1,6 +1,10 @@
 import type L from 'leaflet';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Moon, Redo2, Sun, Undo2 } from 'lucide-react';
 import { ChecksPanel, StatusSummary } from './components/ChecksPanel';
+import { Collapsible } from './components/Collapsible';
+import { OriginControl } from './components/OriginControl';
+import { SidePanel } from './components/SidePanel';
 import { EquipmentPanel } from './components/EquipmentPanel';
 import { ExportMenu } from './components/ExportMenu';
 import { Inspector } from './components/Inspector';
@@ -11,7 +15,7 @@ import { analyze, anchorOf, referenceElement, type ZoneKind } from './domain/ana
 import { typeOf } from './domain/catalog';
 import { bearing, compass, distance } from './domain/geo';
 import { newElement } from './domain/plan';
-import { SITES, siteById } from './domain/sites';
+import { describeSite } from './domain/sites';
 import type { ElementTypeId, LatLng } from './domain/types';
 import { fmtBearing, fmtLatLng, fmtM } from './format';
 import { MapView } from './map/MapView';
@@ -33,6 +37,24 @@ export default function App() {
   const [cursor, setCursor] = useState<LatLng | null>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const [layout, setLayout] = useState(() => {
+    const d = { left: 300, right: 360, leftCollapsed: false, rightCollapsed: false };
+    try {
+      return { ...d, ...JSON.parse(localStorage.getItem('layout') ?? '{}') };
+    } catch {
+      return d;
+    }
+  });
+  const setLayoutPart = (patch: Partial<typeof layout>) =>
+    setLayout((l: typeof layout) => {
+      const next = { ...l, ...patch };
+      localStorage.setItem('layout', JSON.stringify(next));
+      return next;
+    });
+  // Leaflet needs to re-measure when the side panels change size.
+  useEffect(() => {
+    map?.invalidateSize();
+  }, [map, layout]);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => (localStorage.getItem('theme') === 'light' ? 'light' : 'dark'));
 
   useEffect(() => {
@@ -42,7 +64,7 @@ export default function App() {
 
   const selected = plan.elements.find((e) => e.id === selectedId);
   const ref = referenceElement(plan);
-  const site = siteById(plan.siteId);
+  const site = describeSite(plan.origin);
 
   const finishDraft = useCallback(() => {
     if (!placing) return;
@@ -124,7 +146,13 @@ export default function App() {
   const cursorInfo = cursor && ref ? `${fmtM(distance(anchorOf(ref), cursor))} ${compass(bearing(anchorOf(ref), cursor))} (${fmtBearing(bearing(anchorOf(ref), cursor))}) from ${ref.label}` : '';
 
   return (
-    <div className="app">
+    <div
+      className="app"
+      style={{
+        ['--left-w' as string]: layout.leftCollapsed ? '44px' : `${layout.left}px`,
+        ['--right-w' as string]: layout.rightCollapsed ? '44px' : `${layout.right}px`,
+      }}
+    >
       <a className="skip-link" href="#side-right">
         Skip to safety checks
       </a>
@@ -134,48 +162,40 @@ export default function App() {
           <h1>Site plan</h1>
         </div>
         <div className="plan-name">
-          <label className="sr-only" htmlFor="plan-name" style={{ position: 'absolute', left: -9999 }}>
+          <label className="sr-only" htmlFor="plan-name">
             Plan name
           </label>
           <input id="plan-name" value={plan.name} onChange={(e) => dispatch({ type: 'meta', patch: { name: e.target.value } })} />
           <label htmlFor="team" className="label">
             Team
           </label>
-          <input id="team" style={{ width: 72 }} value={plan.teamNumber} placeholder="No." onChange={(e) => dispatch({ type: 'meta', patch: { teamNumber: e.target.value } })} />
-          <label htmlFor="site" className="label">
-            Site
-          </label>
-          <select
-            id="site"
-            style={{ maxWidth: 260 }}
-            value={plan.siteId}
-            onChange={(e) => {
-              const s = siteById(e.target.value);
-              dispatch({ type: 'meta', patch: { origin: s.centre } });
-              map?.setView([s.centre.lat, s.centre.lng], s.zoom);
-            }}
-          >
-            {SITES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          <input id="team" style={{ width: 64 }} value={plan.teamNumber} placeholder="No." onChange={(e) => dispatch({ type: 'meta', patch: { teamNumber: e.target.value } })} />
         </div>
+        <OriginControl
+          plan={plan}
+          mapCentre={() => {
+            const c = map?.getCenter();
+            return c ? { lat: c.lat, lng: c.lng } : null;
+          }}
+          onGo={(p) => map?.setView([p.lat, p.lng], Math.max(map.getZoom(), 17))}
+        />
+        <div className="spacer" />
         <StatusSummary analysis={analysis} />
-        <button className="quiet" onClick={() => dispatch({ type: 'undo' })} disabled={!state.past.length} title="Undo (Ctrl+Z)">
-          Undo
-        </button>
-        <button className="quiet" onClick={() => dispatch({ type: 'redo' })} disabled={!state.future.length} title="Redo (Ctrl+Shift+Z)">
-          Redo
-        </button>
-        <button className="quiet" aria-pressed={theme === 'light'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="High-contrast light mode for daylight use">
-          Daylight mode
-        </button>
+        <div className="icon-group">
+          <button className="icon-button" onClick={() => dispatch({ type: 'undo' })} disabled={!state.past.length} aria-label="Undo" title="Undo (Ctrl+Z)">
+            <Undo2 size={18} aria-hidden="true" />
+          </button>
+          <button className="icon-button" onClick={() => dispatch({ type: 'redo' })} disabled={!state.future.length} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
+            <Redo2 size={18} aria-hidden="true" />
+          </button>
+          <button className="icon-button" aria-pressed={theme === 'light'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Daylight mode" title={theme === 'light' ? 'Switch to dark mode' : 'Daylight mode: high contrast for outdoor use'}>
+            {theme === 'light' ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
+          </button>
+        </div>
         <ExportMenu plan={plan} analysis={analysis} map={map} visibleZones={visibleZones} showLabels={showLabels} onMessage={setMessage} />
       </header>
 
-      <nav className="panel left" aria-label="Plan tools">
+      <SidePanel side="left" label="Plan tools" width={layout.left} collapsed={layout.leftCollapsed} onWidth={(w) => setLayoutPart({ left: w })} onCollapsed={(c) => setLayoutPart({ leftCollapsed: c })}>
         <div className="tabs" role="tablist">
           {(['elements', 'personnel', 'equipment'] as Tab[]).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
@@ -186,7 +206,7 @@ export default function App() {
         {tab === 'elements' && <Palette plan={plan} placing={placing} onPick={(t) => { setPlacing(t); setDraft([]); }} />}
         {tab === 'personnel' && <PersonnelPanel plan={plan} />}
         {tab === 'equipment' && <EquipmentPanel plan={plan} onSelect={select} />}
-      </nav>
+      </SidePanel>
 
       <main className="map-wrap" id="main">
         <MapView
@@ -248,22 +268,21 @@ export default function App() {
         </div>
       </main>
 
-      <aside className="panel right" id="side-right" aria-label="Inspector and checks" tabIndex={-1}>
+      <SidePanel side="right" id="side-right" label="Details and checks" width={layout.right} collapsed={layout.rightCollapsed} onWidth={(w) => setLayoutPart({ right: w })} onCollapsed={(c) => setLayoutPart({ rightCollapsed: c })}>
         {selected ? (
-          <Inspector plan={plan} element={selected} onClose={() => setSelectedId('')} />
+          <Inspector key={selected.id} plan={plan} element={selected} onClose={() => setSelectedId('')} />
         ) : (
-          <div className="section">
-            <h2>{site.name}</h2>
-            <p className="muted">{site.location}.</p>
+          <Collapsible id="site" title={site.name} defaultOpen={plan.elements.length === 0}>
+            <p className="muted" style={{ marginTop: 0 }}>{site.location}.</p>
             <p className="notice">{site.note}</p>
             <p className="muted">
               Select an element on the map to edit it. Dimensions are measured from{' '}
               <strong>{ref ? ref.label : 'the first launch tower, pad or test stand you place'}</strong>.
             </p>
-          </div>
+          </Collapsible>
         )}
         <ChecksPanel analysis={analysis} onSelect={select} />
-      </aside>
+      </SidePanel>
     </div>
   );
 }

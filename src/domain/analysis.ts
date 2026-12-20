@@ -2,13 +2,13 @@
  * Turns a site plan into hazard zones and checks. Pure functions: the UI, the report and the tests
  * all use the same results.
  */
-import { typeOf } from './catalog';
+import { traitsOf, typeOf } from './catalog';
 import { bearing, centroid, distance, distanceToSegment, footprint, pointInPolygon } from './geo';
 import { requiredPpe, ppeName, PHASES } from './personnel';
 import {
   ARMING_DISTANCE_M,
   CONTROL_RANGE_MIN_M,
-  GAS_GAMMA,
+  gammaOf,
   PYRO_IGNITION_M,
   PYRO_SMOKING_M,
   RED_FLAG_MAX_CREW,
@@ -91,7 +91,7 @@ export function launchClearZone(el: SiteElement): ClearZone | undefined {
   return clearZone({
     gasVolumeL: vol,
     gaugeMPa: mpa,
-    gamma: GAS_GAMMA[String(p.gas)] ?? 1.4,
+    gamma: gammaOf(p.gas),
     propellantKg: prop,
     yieldFactor: num(p.yieldFactor),
     count: 1,
@@ -107,7 +107,7 @@ export function vesselClearZone(el: SiteElement): ClearZone | undefined {
   return clearZone({
     gasVolumeL: vol,
     gaugeMPa: mpa,
-    gamma: GAS_GAMMA[String(p.gas)] ?? 1.4,
+    gamma: gammaOf(p.gas),
     propellantKg: num(p.contentsKg),
     yieldFactor: num(p.yieldFactor),
     count: el.quantity,
@@ -119,7 +119,7 @@ const fmtM = (m: number) => `${m >= 100 ? Math.round(m) : m.toFixed(1)} m`;
 const fmtLb = (z: ClearZone) => `${z.tntKg.toFixed(2)} kg TNT (${z.tntLb.toFixed(1)} lb)`;
 
 export function zonesFor(el: SiteElement): Zone[] {
-  const type = typeOf(el.type);
+  const type = { traits: traitsOf(el) };
   const c = anchorOf(el);
   const zones: Zone[] = [];
   const add = (kind: ZoneKind, radiusM: number, source: string, detail?: string) =>
@@ -155,7 +155,7 @@ export function zonesFor(el: SiteElement): Zone[] {
 export function referenceElement(plan: SitePlan): SiteElement | undefined {
   return (
     plan.elements.find((e) => e.id === plan.referenceId) ??
-    plan.elements.find((e) => typeOf(e.type).traits.launchSource)
+    plan.elements.find((e) => traitsOf(e).launchSource)
   );
 }
 
@@ -188,10 +188,10 @@ export function analyze(plan: SitePlan): Analysis {
   const name = (e: SiteElement) => e.label || typeOf(e.type).name;
   const push = (c: Omit<Check, 'id'>) => checks.push({ ...c, id: `${checks.length}` });
 
-  const occupied = plan.elements.filter((e) => typeOf(e.type).traits.occupied);
-  const flammable = plan.elements.filter((e) => typeOf(e.type).traits.flammable);
-  const ignition = plan.elements.filter((e) => typeOf(e.type).traits.ignition);
-  const launch = plan.elements.filter((e) => typeOf(e.type).traits.launchSource);
+  const occupied = plan.elements.filter((e) => traitsOf(e).occupied);
+  const flammable = plan.elements.filter((e) => traitsOf(e).flammable);
+  const ignition = plan.elements.filter((e) => traitsOf(e).ignition);
+  const launch = plan.elements.filter((e) => traitsOf(e).launchSource);
   const lcps = plan.elements.filter((e) => e.type === 'launch-control-point');
 
   // Zone intrusions
@@ -267,7 +267,7 @@ export function analyze(plan: SitePlan): Analysis {
   }
 
   // Pressure vessels
-  for (const v of plan.elements.filter((e) => typeOf(e.type).traits.pressureVessel)) {
+  for (const v of plan.elements.filter((e) => traitsOf(e).pressureVessel)) {
     const cz = vesselClearZone(v);
     if (cz && cz.fragmentMethod === 'missing')
       push({ severity: 'caution', area: 'PROP', message: `${name(v)}: enter a fragment distance from your own analysis (TNT equivalent under 45 kg / 100 lb). Clear zones must cover overpressure and shrapnel`, source: SOURCES.rrSitePlan, elementIds: [v.id] });
@@ -290,7 +290,7 @@ export function analyze(plan: SitePlan): Analysis {
     push({ severity: 'caution', area: 'PLAN', message: 'Place a launch tower, launch pad or test stand', source: SOURCES.rrSitePlan, elementIds: [] });
   if (launch.length > 0 && lcps.length === 0)
     push({ severity: 'caution', area: 'PERSONNEL', message: 'Place the launch control point where personnel will be during the launch or test', source: SOURCES.rrSitePlan, elementIds: [] });
-  const pyroOps = plan.elements.some((e) => typeOf(e.type).traits.pyro) || launch.length > 0;
+  const pyroOps = plan.elements.some((e) => traitsOf(e).pyro) || launch.length > 0;
   if (pyroOps && !has('fire-extinguisher'))
     push({ severity: 'warning', area: 'FIRE', message: 'No fire extinguisher placed. One must be present during all pyrotechnic operations', source: SOURCES.dtegExtinguisher, elementIds: [] });
   if (plan.elements.length > 0 && !has('first-aid-kit'))
@@ -325,7 +325,7 @@ export function analyze(plan: SitePlan): Analysis {
     const inHazard = (stationId: string) => {
       const st = byId.get(stationId);
       if (!st) return false;
-      if (typeOf(st.type).traits.launchSource) return true;
+      if (traitsOf(st).launchSource) return true;
       return personnelZones.some((z) => distanceToElement(z.centre, st) < z.radiusM && z.elementId !== st.id);
     };
     for (const person of people) {

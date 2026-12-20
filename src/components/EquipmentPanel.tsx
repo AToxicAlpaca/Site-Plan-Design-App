@@ -24,12 +24,12 @@ export function EquipmentPanel({ plan, onSelect }: { plan: SitePlan; onSelect: (
             {lines.map((l) => {
               const ok = l.tracking === 'bring' ? null : l.have >= l.required;
               return (
-                <tr key={l.id}>
+                <tr key={l.id} title={l.source}>
                   <td>
                     {l.name}
                     <div className="muted" style={{ fontSize: 12 }}>
                       {l.level === 'recommended' ? 'Recommended · ' : ''}
-                      {l.tracking === 'placed' ? 'placed on map' : l.tracking === 'issued' ? 'issued to people' : 'pack list'} · {l.source}
+                      {l.tracking === 'placed' ? 'placed on map' : l.tracking === 'issued' ? 'issued to people' : 'pack list'}
                     </div>
                   </td>
                   <td className="num">{l.required || '—'}</td>
@@ -54,7 +54,7 @@ export function EquipmentPanel({ plan, onSelect }: { plan: SitePlan; onSelect: (
       <div className="section">
         <h2>Itemized inventory</h2>
         <p className="muted" style={{ marginTop: 4 }}>
-          Energetics, gases, fuels, generators, anchors and safety gear, with number and mass or volume (R&amp;R §5.9).
+          Energetics, gases, fuels, generators, anchors and safety gear, with number and mass or volume.
         </p>
         {inv.length === 0 ? (
           <p className="muted">Nothing to itemize yet.</p>

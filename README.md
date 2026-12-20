@@ -2,13 +2,13 @@
 
 A web app for planning Launch Canada Advanced launch and static test sites, built for Arbalest Rocketry.
 
-1. **Choose the site** on satellite imagery. The Launch Canada Advanced launch area is set up (centred on the published site coordinates; drag your layout to the pad you are assigned).
-2. **Place every element** the Launch Canada site plan must show (R&R 2026 R3 §5.9): launch towers, LC pads, test stands, trailers, blast deflectors (with direction), anchors and guy wires, GSE, plumbing, control and power wiring, generators, antenna towers, oxidizer and gas cylinders, fuels, pyrotechnics, storage and marshalling areas, safety gear, berms, ditches, trenches, walls, buried cable runs, vehicle routes and parking, tents, the launch control point, personnel areas and vegetation clear zones.
+1. **Set the origin** for your team's area: paste coordinates from Google Maps (right-click the spot and click the coordinates to copy them). Decimal degrees, degrees-minutes-seconds and Maps links all work. The Launch Canada launch site is a preset, and moving the origin can carry your whole layout with it.
+2. **Place every element** the Launch Canada site plan must show (R&R 2026 R3 §5.9): launch towers, LC pads, test stands, trailers, blast deflectors (with direction), anchors and guy wires, GSE, plumbing, control and power wiring, generators, antenna towers, oxidizer and gas cylinders, fuels, pyrotechnics, storage and marshalling areas, safety gear, berms, ditches, trenches, walls, buried cable runs, vehicle routes and parking, tents, the launch control point, personnel areas and vegetation clear zones. Each has an icon. Common fuels, oxidizers, gases, pyrotechnics and vehicles are in dropdowns with an "Other" choice, and **Other item / line / area** covers anything not listed (you mark whether it is flammable, an ignition source, occupied or hazardous, and the checks use that).
 3. **Check safety distances** as you work. Every finding names the rule it comes from.
 4. **Plan personnel**: roles, activities, PPE, and each person's station in setup, Yellow flag, Red flag and at T−0.
 5. **Export**: map image (PNG) with title block and scale, printable report (print to PDF), site plan file (JSON), GeoJSON for Google Earth or QGIS, inventory and element schedule (CSV), and the sand-table model (STL at 1 in : 0.2 mm) that Launch Canada asks for.
 
-Plans save in the browser automatically. Use **Export and files → Download site plan file** to keep or share one.
+Side panels collapse and resize (drag their inner edge, or focus it and use the arrow keys), and element groups, checks and the zone legend fold away. Plans save in the browser automatically. Use **Export and files → Download site plan file** to keep or share one.
 
 ## Rules the checks use
 
@@ -28,7 +28,7 @@ Plans save in the browser automatically. Use **Export and files → Download sit
 | One point of contact, a safety officer, buddy system for pyrotechnics, PPE per activity | Supplement 5.2.2; DTEG §12.1, R12.3.10–R12.3.16 |
 | Itemized energetics, anchors, terrain construction methods, safety gear | LC R&R §5.9 |
 
-The rules live in [`src/domain/rules.ts`](src/domain/rules.ts) and [`src/domain/analysis.ts`](src/domain/analysis.ts), with tests beside them. Below 45 kg (100 lb) TNT equivalent the FAA guide gives no fragment formula, so the app asks for the team's own fragment distance. The Launch Director or RSO may always require more (Tripoli USC §8-2).
+Rule citations are kept out of the on-screen menus to reduce clutter: hover a check to see its source, and the printable report lists every source. The rules live in [`src/domain/rules.ts`](src/domain/rules.ts) and [`src/domain/analysis.ts`](src/domain/analysis.ts), with tests beside them. Below 45 kg (100 lb) TNT equivalent the FAA guide gives no fragment formula, so the app asks for the team's own fragment distance. The Launch Director or RSO may always require more (Tripoli USC §8-2).
 
 ## Develop
 
@@ -39,7 +39,7 @@ npm test
 npm run build
 ```
 
-React, TypeScript, Vite and Leaflet. Imagery is Esri World Imagery. The GitHub Actions workflow tests every pull request and deploys `main` to GitHub Pages (turn Pages on under **Settings → Pages → Source: GitHub Actions**).
+React, TypeScript, Vite and Leaflet, with Lucide icons. Imagery is Esri World Imagery. The GitHub Actions workflow tests every pull request and deploys `main` to GitHub Pages (turn Pages on under **Settings → Pages → Source: GitHub Actions**).
 
 ## Style
 

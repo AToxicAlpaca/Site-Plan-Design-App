@@ -24,8 +24,13 @@ export function Inspector({ plan, element, onClose }: { plan: SitePlan; element:
   const a = anchorOf(element);
   const update = (patch: Partial<SiteElement>, coalesce = true) =>
     dispatch({ type: 'update-element', id: element.id, patch, coalesce });
-  const setParam = (k: string, v: unknown) =>
-    update({ params: { ...element.params, [k]: v as SiteElement['params'][string] } });
+  const setParam = (k: string, v: unknown) => {
+    const patch: Partial<SiteElement> = { params: { ...element.params, [k]: v as SiteElement['params'][string] } };
+    // Name an "Other" element after what it is, until the user gives it a label of their own.
+    const auto = element.label.startsWith(type.name) || element.label === String(element.params.description ?? '');
+    if (type.category === 'other' && k === 'description' && auto) patch.label = String(v || `${type.name} 1`);
+    update(patch);
+  };
   const zones = zonesFor(element);
   const idp = `el-${element.id}`;
 
@@ -121,13 +126,10 @@ export function Inspector({ plan, element, onClose }: { plan: SitePlan; element:
           <table>
             <tbody>
               {zones.map((z) => (
-                <tr key={z.id}>
+                <tr key={z.id} title={z.source}>
                   <td>
                     {z.label}
                     {z.detail && <div className="muted">{z.detail}</div>}
-                    <div className="muted" style={{ fontSize: 12 }}>
-                      {z.source}
-                    </div>
                   </td>
                   <td className="num">{fmtM(z.radiusM)}</td>
                 </tr>

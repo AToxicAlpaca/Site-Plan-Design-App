@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { FieldDef } from '../domain/catalog';
 import type { Params } from '../domain/types';
 
@@ -29,7 +30,9 @@ export function ParamField({
         {def.unit && <span className="unit">({def.unit})</span>}
         {def.required && <span className="muted"> · required</span>}
       </span>
-      {def.kind === 'select' ? (
+      {def.kind === 'combo' ? (
+        <Combo id={id} options={def.options!} value={value === undefined ? '' : String(value)} onChange={onChange} />
+      ) : def.kind === 'select' ? (
         <select id={id} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}>
           {def.options!.map((o) => (
             <option key={o} value={o}>
@@ -93,5 +96,42 @@ export function NumberInput({
         onChange={(e) => e.target.value !== '' && onChange(Number(e.target.value))}
       />
     </label>
+  );
+}
+
+const OTHER = '__other__';
+
+/** Dropdown of common choices; "Other" reveals a text box for anything else. */
+function Combo({ id, options, value, onChange }: { id: string; options: string[]; value: string; onChange: (v: string) => void }) {
+  const known = value === '' || options.includes(value);
+  const [typing, setTyping] = useState(!known);
+  const showText = typing || !known;
+  return (
+    <>
+      <select
+        id={id}
+        value={showText ? OTHER : value}
+        onChange={(e) => {
+          if (e.target.value === OTHER) {
+            setTyping(true);
+            onChange('');
+          } else {
+            setTyping(false);
+            onChange(e.target.value);
+          }
+        }}
+      >
+        <option value="">Choose…</option>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+        <option value={OTHER}>Other…</option>
+      </select>
+      {showText && (
+        <input aria-label="Other, type it in" placeholder="Type it in" value={value} autoFocus={typing && value === ''} onChange={(e) => onChange(e.target.value)} />
+      )}
+    </>
   );
 }

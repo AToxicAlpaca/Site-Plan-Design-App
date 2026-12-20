@@ -47,7 +47,11 @@ export type ElementTypeId =
   | 'range-safety-post'
   | 'vehicle-route'
   | 'vehicle-parking'
-  | 'vegetation-clear-zone';
+  | 'vegetation-clear-zone'
+  // Other
+  | 'other-item'
+  | 'other-line'
+  | 'other-area';
 
 /** Free-form parameters. Each element type declares which fields it uses in the catalogue. */
 export type Params = Record<string, number | string | boolean | undefined>;

@@ -1,11 +1,12 @@
 import { typeOf } from './catalog';
-import { siteById } from './sites';
+import { fromLocal, toLocal } from './geo';
+import { siteById, SITES } from './sites';
 import type { ElementTypeId, LatLng, Person, SiteElement, SitePlan } from './types';
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 
 export function newPlan(siteId = 'lc-advanced'): SitePlan {
-  const site = siteById(siteId);
+  const site = siteById(siteId) ?? SITES[0];
   return {
     version: 1,
     name: 'Untitled site plan',
@@ -45,6 +46,22 @@ export function newPerson(n: number): Person {
     activities: [],
     stations: { setup: '', yellow: '', red: '', launch: '' },
     ppe: [],
+  };
+}
+
+/** Moves every element by the offset between two origins, keeping the layout's shape. */
+export function moveLayout(plan: SitePlan, to: LatLng): SitePlan {
+  const from = plan.origin;
+  return {
+    ...plan,
+    origin: to,
+    elements: plan.elements.map((e) => ({
+      ...e,
+      points: e.points.map((p) => {
+        const l = toLocal(from, p);
+        return fromLocal(to, l.x, l.y);
+      }),
+    })),
   };
 }
 

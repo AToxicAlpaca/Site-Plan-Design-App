@@ -1,12 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type Dispatch, type ReactNode } from 'react';
-import { newPlan } from '../domain/plan';
+import { moveLayout, newPlan } from '../domain/plan';
 import type { Person, SiteElement, SitePlan } from '../domain/types';
 
 const STORAGE_KEY = 'arbalest-site-plan:v1';
 
 export type Action =
   | { type: 'load'; plan: SitePlan }
-  | { type: 'meta'; patch: Partial<Pick<SitePlan, 'name' | 'teamNumber' | 'referenceId' | 'origin'>> }
+  | { type: 'meta'; patch: Partial<Pick<SitePlan, 'name' | 'teamNumber' | 'referenceId' | 'origin' | 'siteId'>> }
+  | { type: 'move-origin'; origin: SitePlan['origin']; moveElements: boolean }
   | { type: 'add-element'; element: SiteElement }
   | { type: 'update-element'; id: string; patch: Partial<SiteElement>; coalesce?: boolean }
   | { type: 'delete-element'; id: string }
@@ -30,6 +31,8 @@ function apply(plan: SitePlan, a: Action): SitePlan {
       return a.plan;
     case 'meta':
       return { ...plan, ...a.patch };
+    case 'move-origin':
+      return a.moveElements ? moveLayout(plan, a.origin) : { ...plan, origin: a.origin };
     case 'add-element':
       return { ...plan, elements: [...plan.elements, a.element] };
     case 'update-element':

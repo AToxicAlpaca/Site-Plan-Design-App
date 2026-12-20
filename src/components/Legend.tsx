@@ -16,10 +16,8 @@ export function Legend({
 }) {
   const kinds = (Object.keys(ZONE_NAMES) as ZoneKind[]).filter((k) => analysis.zones.some((z) => z.kind === k));
   return (
-    <div className="map-legend" role="group" aria-labelledby="legend-h">
-      <span className="label" id="legend-h">
-        Zones
-      </span>
+    <details className="map-legend">
+      <summary className="label">Zones and labels</summary>
       {kinds.length === 0 && <div className="muted" style={{ fontSize: 12 }}>Zones appear once a pad or hazard is placed.</div>}
       {kinds.map((k) => (
         <label className="check-row" key={k}>
@@ -34,6 +32,6 @@ export function Legend({
         <input type="checkbox" checked={showLabels} onChange={(e) => onLabels(e.target.checked)} />
         <span>Show labels</span>
       </label>
-    </div>
+    </details>
   );
 }

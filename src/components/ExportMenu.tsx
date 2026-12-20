@@ -90,7 +90,7 @@ export function ExportMenu({
     ['Download sand-table model (STL, 1 in : 0.2 mm)', () => {
       const m = buildModel(plan);
       download(`${base}-sand-model.stl`, toAsciiStl(base, m.tris), 'model/stl');
-      onMessage({ text: `Model is ${m.widthMm.toFixed(0)} × ${m.depthMm.toFixed(0)} mm with the ${m.included} elements within ${MODEL_RADIUS_M} m of the pad${m.skipped ? ` (${m.skipped} farther away left out)` : ''}. Add your team number to it before submitting (R&R §5.9).` });
+      onMessage({ text: `Model is ${m.widthMm.toFixed(0)} × ${m.depthMm.toFixed(0)} mm with the ${m.included} elements within ${MODEL_RADIUS_M} m of the pad${m.skipped ? ` (${m.skipped} farther away left out)` : ''}. Add your team number to it before submitting.` });
     }],
     null,
     ['Open a site plan file…', () => file.current?.click()],
