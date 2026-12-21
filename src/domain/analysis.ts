@@ -115,8 +115,8 @@ export function vesselClearZone(el: SiteElement): ClearZone | undefined {
   });
 }
 
-const fmtM = (m: number) => `${m >= 100 ? Math.round(m) : m.toFixed(1)} m`;
-const fmtLb = (z: ClearZone) => `${z.tntKg.toFixed(2)} kg TNT (${z.tntLb.toFixed(1)} lb)`;
+const fmtM = (m: number) => `${m >= 100 ? Math.round(m) : m.toFixed(1)}\u00a0m`;
+const fmtLb = (z: ClearZone) => `${z.tntKg.toFixed(2)}\u00a0kg TNT (${z.tntLb.toFixed(1)}\u00a0lb)`;
 
 export function zonesFor(el: SiteElement): Zone[] {
   const type = { traits: traitsOf(el) };
@@ -233,9 +233,9 @@ export function analyze(plan: SitePlan): Analysis {
         const d = distanceToElement(z.centre, ig);
         if (d >= z.radiusM) continue;
         if (z.kind === 'pyro-ignition')
-          push({ severity: 'warning', area: 'PYRO', message: `${name(ig)} (ignition source) is ${fmtM(d)} from ${srcName} < ${fmtM(z.radiusM)} (12 ft)`, source: z.source, elementIds: [ig.id, src.id] });
+          push({ severity: 'warning', area: 'PYRO', message: `${name(ig)} (ignition source) is ${fmtM(d)} from ${srcName} < ${fmtM(z.radiusM)} (12\u00a0ft)`, source: z.source, elementIds: [ig.id, src.id] });
         else if (d >= PYRO_IGNITION_M)
-          push({ severity: 'caution', area: 'PYRO', message: `${name(ig)} is ${fmtM(d)} from ${srcName}, inside the ${fmtM(z.radiusM)} (25 ft) no-smoking radius`, source: z.source, elementIds: [ig.id, src.id] });
+          push({ severity: 'caution', area: 'PYRO', message: `${name(ig)} is ${fmtM(d)} from ${srcName}, inside the ${fmtM(z.radiusM)} (25\u00a0ft) no-smoking radius`, source: z.source, elementIds: [ig.id, src.id] });
       }
     }
   }
@@ -250,19 +250,19 @@ export function analyze(plan: SitePlan): Analysis {
     }
     const sd = personnelSafeDistance(impulse, Boolean(p.complex))!;
     if (sd.beyondTable)
-      push({ severity: 'caution', area: 'RANGE', message: `${name(s)} impulse ${impulse} N·s is above the Safe Distance Table; the RSO sets the distance (showing ${fmtM(sd.metres)})`, source: SOURCES.tripoliTable, elementIds: [s.id] });
+      push({ severity: 'caution', area: 'RANGE', message: `${name(s)} impulse ${impulse}\u00a0N·s is above the Safe Distance Table; the RSO sets the distance (showing ${fmtM(sd.metres)})`, source: SOURCES.tripoliTable, elementIds: [s.id] });
     if (p.teamControl) {
       if (lcps.length === 0) continue;
       const nearest = Math.min(...lcps.map((l) => distance(anchorOf(s), anchorOf(l))));
       if (nearest > CONTROL_RANGE_MIN_M)
-        push({ severity: 'caution', area: 'GROUND', message: `Nearest launch control point is ${fmtM(nearest)} from ${name(s)}, beyond the 914 m (3000 ft) minimum control range. Confirm your system reaches it`, source: SOURCES.dtegControlRange, elementIds: [s.id] });
+        push({ severity: 'caution', area: 'GROUND', message: `Nearest launch control point is ${fmtM(nearest)} from ${name(s)}, beyond the 914\u00a0m (3000\u00a0ft) minimum control range. Confirm your system reaches it`, source: SOURCES.dtegControlRange, elementIds: [s.id] });
     }
     if (p.propulsion !== 'solid') {
       const cz = launchClearZone(s);
       if (!cz)
         push({ severity: 'caution', area: 'PROP', message: `Enter run tank volume and pressure, or propellant mass, for ${name(s)} to size its clear zone`, source: SOURCES.dtegClearZone, elementIds: [s.id] });
       else if (cz.fragmentMethod === 'missing')
-        push({ severity: 'caution', area: 'PROP', message: `${name(s)}: TNT equivalent is under 45 kg (100 lb), so enter a fragment distance from your own analysis. Clear zones must cover overpressure and shrapnel`, source: SOURCES.rrSitePlan, elementIds: [s.id] });
+        push({ severity: 'caution', area: 'PROP', message: `${name(s)}: TNT equivalent is under 45\u00a0kg (100\u00a0lb), so enter a fragment distance from your own analysis. Clear zones must cover overpressure and shrapnel`, source: SOURCES.rrSitePlan, elementIds: [s.id] });
     }
   }
 
@@ -270,7 +270,7 @@ export function analyze(plan: SitePlan): Analysis {
   for (const v of plan.elements.filter((e) => traitsOf(e).pressureVessel)) {
     const cz = vesselClearZone(v);
     if (cz && cz.fragmentMethod === 'missing')
-      push({ severity: 'caution', area: 'PROP', message: `${name(v)}: enter a fragment distance from your own analysis (TNT equivalent under 45 kg / 100 lb). Clear zones must cover overpressure and shrapnel`, source: SOURCES.rrSitePlan, elementIds: [v.id] });
+      push({ severity: 'caution', area: 'PROP', message: `${name(v)}: enter a fragment distance from your own analysis (TNT equivalent under 45\u00a0kg / 100\u00a0lb). Clear zones must cover overpressure and shrapnel`, source: SOURCES.rrSitePlan, elementIds: [v.id] });
   }
 
   // Required fields (itemized lists, anchors, terrain methods)

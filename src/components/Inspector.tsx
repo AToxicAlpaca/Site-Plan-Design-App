@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react';
 import { anchorOf, referenceElement, zonesFor } from '../domain/analysis';
 import { typeOf } from '../domain/catalog';
 import { bearing, compass, destination, distance, fromLocal, pathLength, polygonArea, toLocal } from '../domain/geo';
@@ -99,7 +100,7 @@ export function Inspector({ plan, element, onClose }: { plan: SitePlan; element:
         <p className="value">
           {type.geometry === 'line'
             ? `Length ${fmtM(pathLength(element.points))}`
-            : `Area ${fmtNum(polygonArea(element.points), 0)} m²`}
+            : `Area ${fmtNum(polygonArea(element.points), 0)}\u00a0m²`}
           <span className="muted"> · drag the white vertices on the map to reshape</span>
         </p>
       )}
@@ -148,7 +149,8 @@ export function Inspector({ plan, element, onClose }: { plan: SitePlan; element:
         >
           Duplicate
         </button>
-        <button className="danger" onClick={() => { dispatch({ type: 'delete-element', id: element.id }); onClose(); }}>
+        <button className="with-icon" onClick={() => { dispatch({ type: 'delete-element', id: element.id }); onClose(); }}>
+          <Trash2 size={16} aria-hidden="true" />
           Delete element
         </button>
       </div>

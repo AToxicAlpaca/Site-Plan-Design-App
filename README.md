@@ -62,10 +62,16 @@ React, TypeScript, Vite and Leaflet, with Lucide icons. Imagery sources are in [
 
 ## Style
 
-Follows the [Arbalest Rocketry style guide](https://github.com/Arbalest-Rocketry/Arbalest-Rocketry-Style-Guide): tokens are copied into [`src/styles/tokens.css`](src/styles/tokens.css), with Tomorrow, IBM Plex Sans and IBM Plex Mono self-hosted.
+Follows the [Arbalest Rocketry style guide](https://github.com/Arbalest-Rocketry/Arbalest-Rocketry-Style-Guide) as merged on its `main` branch. Tokens are copied into [`src/styles/tokens.css`](src/styles/tokens.css), and the colours that code draws on the map and in exports come from [`src/styles/palette.ts`](src/styles/palette.ts), which a test keeps in step with the tokens. Tomorrow, IBM Plex Sans and IBM Plex Mono are self-hosted.
 
-Assumptions to confirm with the guide's owners:
+How the app applies it:
 
-- The app shows hazard status, so it follows the **operational** colour rules (`COL-06`, `APP-01`): red means warning only, amber caution, cyan selected. Brand red is not used as an accent, and focus rings are white (dark) or black (light) instead of Signal Red.
+- **Operational colour rules** (`APP-01`, `COL-06`): red means warning only, amber caution, cyan selected. Status always has a word with it (WARNING, CAUTION, ADVISORY), on the map, in the checks and in exports (`APP-02`). Brand red is not used, and delete buttons are not red.
+- **Zone lines** use the Okabe–Ito data colours (`DATA-02`), each with its own dash pattern, for example orange for the personnel and range safety distances and reddish purple for the flammable clear radius, so a zone is never mistaken for a status colour.
+- **Type**: labels in Tomorrow 500, uppercase and tracked (`TYPE-04`); readings and coordinates in IBM Plex Mono; everything else in IBM Plex Sans.
+- **Numbers**: a non-breaking space between number and unit, no separator up to four digits, a thin space in longer numbers, true minus signs (`WRITE-03`, `TYPE-05`), ISO dates (`WRITE-06`). Exported files are named date first, for example `2026-12-21_team-12-site-plan.png`.
+- **Controls** are at least 44 px high, field borders meet 3:1 contrast, focus rings are 2 px with a 2 px offset, and map animation stops when the system asks for reduced motion (`A11Y-03`, `A11Y-04`, `A11Y-05`, `MOT-03`).
+- **Logo**: operational tools show only the mono-white roundel, which doesn't exist yet, so the header sets the team name as text. The colour roundel stays as the browser tab icon (`LOGO-01`, `LOGO-05`).
 - Dark by default, with a high-contrast **Daylight mode** for use outdoors.
-- The header uses the interim 64 px roundel from the guide's `assets/logo`, unaltered, until a mono-white roundel exists.
+
+Assumption to confirm with the guide's owners: the app shows hazard status, so it counts as an operational tool rather than a support app, and leaves brand red out.

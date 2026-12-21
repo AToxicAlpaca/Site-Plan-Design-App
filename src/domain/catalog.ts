@@ -81,13 +81,13 @@ const launchFields: FieldDef[] = [
   { key: 'propulsion', label: 'Propulsion', kind: 'select', options: ['solid', 'hybrid', 'liquid'] },
   { key: 'sparky', label: 'Sparky motor', kind: 'bool', help: 'Adds 50% to the flammable clear radius.' },
   { key: 'altitudeM', label: 'Maximum expected altitude', kind: 'number', unit: 'm AGL', min: 0, step: 10 },
-  { key: 'teamControl', label: 'Team-provided launch control', kind: 'bool', help: 'Must reach at least 914 m (3000 ft).' },
+  { key: 'teamControl', label: 'Team-provided launch control', kind: 'bool', help: 'Must reach at least 914\u00a0m (3000\u00a0ft).' },
   { key: 'tankVolumeL', label: 'Run tank gas volume', kind: 'number', unit: 'L', min: 0, step: 0.1, help: 'Hybrid or liquid: gas or ullage volume at pressure.' },
   { key: 'tankMPa', label: 'Run tank MEOP (gauge)', kind: 'number', unit: 'MPa', min: 0, step: 0.1 },
   { key: 'gas', label: 'Pressurizing gas', kind: 'combo', options: [...OXIDIZERS, ...PRESSURANTS] },
   { key: 'propellantKg', label: 'Propellant on board', kind: 'number', unit: 'kg', min: 0, step: 0.1 },
   { key: 'yieldFactor', label: 'Explosive yield factor', kind: 'number', min: 0, step: 0.05, help: 'Fraction of propellant that could explode; 0.2 for LOX and kerosene.' },
-  { key: 'fragmentM', label: 'Fragment distance (team analysis)', kind: 'number', unit: 'm', min: 0, step: 1, help: 'Needed when the TNT equivalent is under 45 kg (100 lb).' },
+  { key: 'fragmentM', label: 'Fragment distance (team analysis)', kind: 'number', unit: 'm', min: 0, step: 1, help: 'Needed when the TNT equivalent is under 45\u00a0kg (100\u00a0lb).' },
 ];
 
 const vesselFields = (contents: string[]): FieldDef[] => [
@@ -140,7 +140,7 @@ function t(
 export const ELEMENT_TYPES: ElementType[] = [
   // Launch and test
   t('launch-tower', 'Launch tower or rail (team)', 'launch', 'point', 'LT', [3, 6], 'Team launch tower or rail. Source of the personnel safe distance. Rotation is the launch azimuth.', { launchSource: true }, launchFields, { propulsion: 'hybrid', gas: 'nitrous oxide', yieldFactor: 0.2, teamControl: true }, 'R&R §5.9'),
-  t('lc-launch-pad', 'LC launch pad (LCRA rail)', 'launch', 'point', 'LP', [3, 6], 'Launch Canada-provided 18.5 ft rail on a boom and base.', { launchSource: true }, launchFields, { propulsion: 'solid', gas: 'nitrous oxide', yieldFactor: 0.2, teamControl: false }, 'DTEG §11.1.1'),
+  t('lc-launch-pad', 'LC launch pad (LCRA rail)', 'launch', 'point', 'LP', [3, 6], 'Launch Canada-provided 18.5\u00a0ft rail on a boom and base.', { launchSource: true }, launchFields, { propulsion: 'solid', gas: 'nitrous oxide', yieldFactor: 0.2, teamControl: false }, 'DTEG §11.1.1'),
   t('test-stand', 'Static test stand', 'launch', 'point', 'TS', [2, 3], 'Engine test stand. Rotation is the thrust direction.', { launchSource: true }, launchFields, { propulsion: 'hybrid', gas: 'nitrous oxide', yieldFactor: 0.2, teamControl: true }, 'R&R §5.9'),
   t('launch-trailer', 'Launch trailer', 'launch', 'point', 'TR', [2.4, 6], 'Trailer that stays in the launch area.', {}, [], {}, 'R&R §5.9'),
   t('blast-deflector', 'Blast deflector', 'launch', 'point', 'BD', [1.5, 1.5], 'Rotation is the direction the exhaust is deflected.', {}, [{ key: 'rangeDeg', label: 'Permissible range of directions (±)', kind: 'number', unit: '°', min: 0, step: 1 }], { rangeDeg: 0 }, 'R&R §5.9'),

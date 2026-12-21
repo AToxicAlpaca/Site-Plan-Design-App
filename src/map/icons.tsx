@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ElementTypeId } from '../domain/types';
+import { C } from '../styles/palette';
 
 export const ICONS: Record<ElementTypeId, LucideIcon> = {
   'launch-tower': Rocket,
@@ -95,7 +96,7 @@ export function ElementIcon({ type, size = 18 }: { type: ElementTypeId; size?: n
 const cache = new Map<string, string>();
 
 /** SVG markup for map markers and image export. */
-export function iconSvg(type: ElementTypeId, color = '#ffffff', size = 16): string {
+export function iconSvg(type: ElementTypeId, color: string = C.neutral0, size = 16): string {
   const key = `${type}|${color}|${size}`;
   let svg = cache.get(key);
   if (!svg) {

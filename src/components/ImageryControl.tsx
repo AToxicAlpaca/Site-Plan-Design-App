@@ -38,7 +38,7 @@ export function ImageryControl({ imagery, overlay, onAlign }: { imagery: Imagery
         <Layers size={16} aria-hidden="true" />
         <span className="origin-text">
           <span className="label">Imagery</span>
-          <span className="value">
+          <span className="value-text">
             {imagery.fallback ? 'Esri (Google not set up)' : current.short}
             {overlay.view ? ' + your image' : ''}
           </span>
@@ -118,8 +118,8 @@ export function ImageryControl({ imagery, overlay, onAlign }: { imagery: Imagery
                 <span className="muted imagery-foot" style={{ marginTop: 0 }}>
                   Line up a Google Maps screenshot, drone photo or site map on the plan. It stays in this browser.
                 </span>
-                <button type="button" onClick={() => { setOpen(false); onAlign(); }}>
-                  <ImagePlus size={16} aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 6 }} />
+                <button type="button" className="with-icon" onClick={() => { setOpen(false); onAlign(); }}>
+                  <ImagePlus size={16} aria-hidden="true" />
                   Add your own image…
                 </button>
               </>

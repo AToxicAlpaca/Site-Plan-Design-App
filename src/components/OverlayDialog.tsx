@@ -157,7 +157,7 @@ export function OverlayDialog({ initial, onSave, onClose }: { initial: OverlayIm
           {result && (
             <p className={result.ok ? (result.warning ? 'notice caution' : 'value') : 'error-text'} role="status">
               {result.ok
-                ? `${result.warning ? `${result.warning} ` : ''}The image covers ${fmtM(result.fit.widthM)} × ${fmtM(result.fit.heightM)} (${result.fit.mPerPxX.toFixed(2)} m per pixel).`
+                ? `${result.warning ? `${result.warning} ` : ''}The image covers ${fmtM(result.fit.widthM)} × ${fmtM(result.fit.heightM)} (${result.fit.mPerPxX.toFixed(2)}\u00a0m per pixel).`
                 : result.error}
             </p>
           )}
