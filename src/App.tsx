@@ -8,6 +8,7 @@ import { SidePanel } from './components/SidePanel';
 import { EquipmentPanel } from './components/EquipmentPanel';
 import { ExportMenu } from './components/ExportMenu';
 import { ImageryControl } from './components/ImageryControl';
+import { OverlayDialog } from './components/OverlayDialog';
 import { Inspector } from './components/Inspector';
 import { Legend } from './components/Legend';
 import { Palette } from './components/Palette';
@@ -22,6 +23,8 @@ import { fmtBearing, fmtLatLng, fmtM } from './format';
 import { MapView } from './map/MapView';
 import { DEFAULT_VISIBLE_ZONES } from './map/style';
 import { useImagery } from './map/useImagery';
+import { fitImage } from './map/overlay';
+import { useOverlay } from './map/useOverlay';
 import { usePlan } from './state/store';
 
 type Tab = 'elements' | 'personnel' | 'equipment';
@@ -40,6 +43,8 @@ export default function App() {
   const [map, setMap] = useState<L.Map | null>(null);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const imagery = useImagery(map);
+  const overlay = useOverlay();
+  const [aligning, setAligning] = useState(false);
   const [layout, setLayout] = useState(() => {
     const d = { left: 300, right: 360, leftCollapsed: false, rightCollapsed: false };
     try {
@@ -195,7 +200,7 @@ export default function App() {
             {theme === 'light' ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
           </button>
         </div>
-        <ExportMenu plan={plan} analysis={analysis} map={map} tiles={imagery.tiles} visibleZones={visibleZones} showLabels={showLabels} onMessage={setMessage} />
+        <ExportMenu plan={plan} analysis={analysis} map={map} tiles={imagery.tiles} overlay={overlay.view} visibleZones={visibleZones} showLabels={showLabels} onMessage={setMessage} />
       </header>
 
       <SidePanel side="left" label="Plan tools" width={layout.left} collapsed={layout.leftCollapsed} onWidth={(w) => setLayoutPart({ left: w })} onCollapsed={(c) => setLayoutPart({ leftCollapsed: c })}>
@@ -216,6 +221,7 @@ export default function App() {
           plan={plan}
           analysis={analysis}
           tiles={imagery.tiles}
+          overlay={overlay.view}
           selectedId={selectedId}
           placing={placing}
           draft={draft}
@@ -253,7 +259,7 @@ export default function App() {
             </button>
           </div>
         )}
-        <ImageryControl imagery={imagery} />
+        <ImageryControl imagery={imagery} overlay={overlay} onAlign={() => setAligning(true)} />
         <Legend
           analysis={analysis}
           visible={visibleZones}
@@ -288,6 +294,18 @@ export default function App() {
         )}
         <ChecksPanel analysis={analysis} onSelect={select} />
       </SidePanel>
+      {aligning && (
+        <OverlayDialog
+          initial={overlay.image}
+          onClose={() => setAligning(false)}
+          onSave={(img) => {
+            overlay.save(img);
+            setAligning(false);
+            const r = fitImage(img.width, img.height, img.a, img.b);
+            if (r.ok) map?.fitBounds(r.fit.bounds, { maxZoom: 19 });
+          }}
+        />
+      )}
     </div>
   );
 }

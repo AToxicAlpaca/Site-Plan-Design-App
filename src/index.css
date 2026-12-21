@@ -939,6 +939,115 @@ td.num {
 .notice.error {
   border-left-color: var(--warning);
 }
+.notice.caution {
+  border-left-color: var(--caution);
+}
+
+/* Own-image alignment dialog */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(0, 0, 0, 0.6);
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+.modal {
+  background: var(--color-background);
+  border: 1px solid var(--color-text);
+  max-width: 1200px;
+  width: 100%;
+  max-height: calc(100vh - 32px);
+}
+.overlay-dialog {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  min-height: 0;
+  height: min(820px, calc(100vh - 32px));
+}
+.tie-image {
+  overflow: auto;
+  background: var(--color-neutral-900);
+  min-height: 0;
+}
+.tie-canvas {
+  position: relative;
+  cursor: crosshair;
+  line-height: 0;
+}
+.tie-canvas img {
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+.tie-empty {
+  padding: var(--space-6);
+}
+.tie-mark {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  border: 2px solid #fff;
+  outline: 2px solid #000;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-family: var(--font-family-data);
+  font-size: 12px;
+  pointer-events: none;
+}
+.tie-mark.active {
+  border-color: var(--info);
+}
+.tie-form {
+  overflow-y: auto;
+  padding: var(--space-4);
+  border-left: 1px solid var(--color-border);
+}
+.tie-form h2 {
+  margin-top: 0;
+}
+.tie-form .help-text {
+  font-size: var(--font-size-small);
+  color: var(--color-text-secondary);
+}
+.tie-point {
+  border: 1px solid var(--color-border);
+  padding: var(--space-2) var(--space-3) 0;
+  margin-bottom: var(--space-3);
+}
+.tie-point.active {
+  border-color: var(--info);
+}
+.tie-point .row {
+  margin-bottom: var(--space-2);
+}
+.tie-point .muted {
+  font-size: var(--font-size-label);
+}
+.own-image {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+  margin-top: var(--space-2);
+  display: grid;
+  gap: var(--space-2);
+}
+.own-image input[type='range'] {
+  padding: 0;
+  min-height: 0;
+  accent-color: var(--info);
+}
+@media (max-width: 800px) {
+  .overlay-dialog {
+    grid-template-columns: 1fr;
+    grid-template-rows: 50vh auto;
+    height: auto;
+  }
+}
 
 .person {
   border: 1px solid var(--color-border);

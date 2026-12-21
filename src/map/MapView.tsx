@@ -6,6 +6,7 @@ import { destination } from '../domain/geo';
 import type { ElementTypeId, LatLng, SiteElement, SitePlan } from '../domain/types';
 import { iconSvg } from './icons';
 import type { TileSpec } from './imagery';
+import type { OverlayView } from './useOverlay';
 import { LINE_STYLE, TILE_MAX_ZOOM, ZONE_LABEL, ZONE_STYLE, zoneLabelText } from './style';
 
 export interface MapApi {
@@ -16,6 +17,7 @@ interface Props {
   plan: SitePlan;
   analysis: Analysis;
   tiles: TileSpec | null;
+  overlay: OverlayView | null;
   selectedId: string;
   placing: ElementTypeId | null;
   draft: LatLng[];
@@ -62,6 +64,8 @@ export function MapView(props: Props) {
       doubleClickZoom: false,
       keyboard: true,
     });
+    // The team's own image sits above the imagery tiles and below the plan.
+    map.createPane('own-image').style.zIndex = '250';
     L.control.scale({ metric: true, imperial: true, maxWidth: 160 }).addTo(map);
     layers.current = L.layerGroup().addTo(map);
     map.on('click', (e: L.LeafletMouseEvent) => cb.current.onMapClick({ lat: e.latlng.lat, lng: e.latlng.lng }));
@@ -108,6 +112,35 @@ export function MapView(props: Props) {
       ctl.removeAttribution(credit);
     };
   }, [credit]);
+
+  // The team's own image.
+  const ownImage = useRef<L.ImageOverlay | null>(null);
+  const overlay = props.overlay;
+  const overlayBounds = overlay ? JSON.stringify(overlay.bounds) : '';
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !overlay) return;
+    const layer = L.imageOverlay(overlay.url, overlay.bounds, { pane: 'own-image', interactive: false, opacity: overlay.opacity, alt: 'Your own image' });
+    layer.addTo(map);
+    ownImage.current = layer;
+    return () => {
+      layer.remove();
+      ownImage.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overlay?.url, overlayBounds]);
+  useEffect(() => {
+    if (overlay) ownImage.current?.setOpacity(overlay.opacity);
+  }, [overlay]);
+  const overlayCredit = overlay ? esc(`Your image${overlay.credit ? `: ${overlay.credit}` : ''}`) : '';
+  useEffect(() => {
+    const ctl = mapRef.current?.attributionControl;
+    if (!ctl || !overlayCredit) return;
+    ctl.addAttribution(overlayCredit);
+    return () => {
+      ctl.removeAttribution(overlayCredit);
+    };
+  }, [overlayCredit]);
 
   // Cursor while placing.
   useEffect(() => {
