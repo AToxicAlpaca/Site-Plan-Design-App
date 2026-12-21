@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react';
 import { traitsOf, typeOf } from '../domain/catalog';
 import { ACTIVITIES, PHASES, PPE, ROLES, requiredPpe, roleName } from '../domain/personnel';
 import { newPerson } from '../domain/plan';
@@ -126,7 +127,8 @@ function PersonCard({ person, stations }: { person: Person; stations: { id: stri
             </label>
           ))}
         </fieldset>
-        <button className="danger" onClick={() => dispatch({ type: 'delete-person', id: person.id })}>
+        <button className="with-icon" onClick={() => dispatch({ type: 'delete-person', id: person.id })}>
+          <Trash2 size={16} aria-hidden="true" />
           Remove person
         </button>
       </div>

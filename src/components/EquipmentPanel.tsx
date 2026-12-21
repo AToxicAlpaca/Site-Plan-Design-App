@@ -9,7 +9,7 @@ export function EquipmentPanel({ plan, onSelect }: { plan: SitePlan; onSelect: (
       <div className="section">
         <h2>Safety equipment</h2>
         <p className="muted" style={{ marginTop: 4 }}>
-          Derived from the placed elements and each person's activities. Place gear on the map to show its location.
+          Derived from the placed elements and each person’s activities. Place gear on the map to show its location.
         </p>
         <table>
           <thead>

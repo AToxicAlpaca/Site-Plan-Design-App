@@ -64,19 +64,19 @@ export function inventory(plan: SitePlan): InventoryRow[] {
     let amount = '';
     if (t.traits.pressureVessel) {
       category = e.type === 'oxidizer-cylinder' ? 'Oxidizer' : 'Compressed gas';
-      amount = [p.gas, p.volumeL ? `${p.volumeL} L` : '', p.pressureMPa ? `${p.pressureMPa} MPa` : '', p.contentsKg ? `${p.contentsKg} kg` : ''].filter(Boolean).join(', ');
+      amount = [p.gas, p.volumeL ? `${p.volumeL}\u00a0L` : '', p.pressureMPa ? `${p.pressureMPa}\u00a0MPa` : '', p.contentsKg ? `${p.contentsKg}\u00a0kg` : ''].filter(Boolean).join(', ');
     } else if (e.type === 'fuel-storage') {
       category = 'Fuel';
-      amount = [p.fuel, p.volumeL ? `${p.volumeL} L` : ''].filter(Boolean).join(', ');
+      amount = [p.fuel, p.volumeL ? `${p.volumeL}\u00a0L` : ''].filter(Boolean).join(', ');
     } else if (e.type === 'generator') {
       category = 'Generator';
-      amount = [p.fuel, p.fuelL ? `${p.fuelL} L fuel` : '', p.powerKw ? `${p.powerKw} kW` : ''].filter(Boolean).join(', ');
+      amount = [p.fuel, p.fuelL ? `${p.fuelL}\u00a0L fuel` : '', p.powerKw ? `${p.powerKw}\u00a0kW` : ''].filter(Boolean).join(', ');
     } else if (t.traits.pyro) {
       category = 'Pyrotechnics';
-      amount = [p.contents, p.massG ? `${p.massG} g` : ''].filter(Boolean).join(', ');
+      amount = [p.contents, p.massG ? `${p.massG}\u00a0g` : ''].filter(Boolean).join(', ');
     } else if (t.traits.launchSource && Number(p.propellantKg) > 0) {
       category = 'Propellant (on vehicle)';
-      amount = `${p.propellantKg} kg, ${p.impulseNs ?? '?'} N·s`;
+      amount = `${p.propellantKg}\u00a0kg, ${p.impulseNs ?? '?'}\u00a0N·s`;
     } else if (t.traits.safetyGear) {
       category = 'Safety gear';
       amount = String(p.spec ?? '');

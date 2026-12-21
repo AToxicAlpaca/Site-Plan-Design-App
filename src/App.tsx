@@ -21,6 +21,7 @@ import type { ElementTypeId, LatLng } from './domain/types';
 import { fmtBearing, fmtLatLng, fmtM } from './format';
 import { MapView } from './map/MapView';
 import { DEFAULT_VISIBLE_ZONES } from './map/style';
+import { reduceMotion } from './map/motion';
 import { useImagery } from './map/useImagery';
 import { usePlan } from './state/store';
 
@@ -141,7 +142,7 @@ export default function App() {
     const e = plan.elements.find((x) => x.id === id);
     if (e && map) {
       const c = anchorOf(e);
-      if (!map.getBounds().contains([c.lat, c.lng])) map.panTo([c.lat, c.lng]);
+      if (!map.getBounds().contains([c.lat, c.lng])) map.panTo([c.lat, c.lng], { animate: !reduceMotion() });
     }
   };
 
@@ -156,12 +157,16 @@ export default function App() {
         ['--right-w' as string]: layout.rightCollapsed ? '44px' : `${layout.right}px`,
       }}
     >
+      <a className="skip-link" href="#map">
+        Skip to map
+      </a>
       <a className="skip-link" href="#side-right">
         Skip to safety checks
       </a>
       <header className="topbar">
+        {/* Operational tools show only the mono-white roundel (APP-01, COL-06); until it exists, the team name is set as text. */}
         <div className="brand">
-          <img src={`${import.meta.env.BASE_URL}arbalest-roundel.png`} alt="Arbalest Rocketry" width={32} height={32} />
+          <span className="label">Arbalest Rocketry</span>
           <h1>Site plan</h1>
         </div>
         <div className="plan-name">
@@ -180,7 +185,7 @@ export default function App() {
             const c = map?.getCenter();
             return c ? { lat: c.lat, lng: c.lng } : null;
           }}
-          onGo={(p) => map?.setView([p.lat, p.lng], Math.max(map.getZoom(), 17))}
+          onGo={(p) => map?.setView([p.lat, p.lng], Math.max(map.getZoom(), 17), { animate: !reduceMotion() })}
         />
         <div className="spacer" />
         <StatusSummary analysis={analysis} />
@@ -268,7 +273,7 @@ export default function App() {
               {cursorInfo && <div>{cursorInfo}</div>}
             </>
           ) : (
-            <div>{site.name}</div>
+            <div className="readout-name">{site.name}</div>
           )}
         </div>
       </main>

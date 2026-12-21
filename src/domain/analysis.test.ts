@@ -25,7 +25,7 @@ describe('analyze', () => {
     const a = analyze(plan);
     const w = a.checks.filter((c) => c.severity === 'warning' && c.area === 'PERSONNEL');
     expect(w).toHaveLength(1);
-    expect(w[0].message).toMatch(/150 m safe distance/);
+    expect(w[0].message).toMatch(/150\u00a0m safe distance/);
   });
 
   it('passes when the control point is outside the safe distance', () => {

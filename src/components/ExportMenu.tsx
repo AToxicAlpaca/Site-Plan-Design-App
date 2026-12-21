@@ -8,7 +8,7 @@ import { renderPlan } from '../export/render';
 import type { TileSpec } from '../map/imagery';
 import { buildReport } from '../export/report';
 import { buildModel, MODEL_RADIUS_M, toAsciiStl } from '../export/stl';
-import { download, slug } from '../format';
+import { download, slug, today } from '../format';
 import { usePlan } from '../state/store';
 
 export function ExportMenu({
@@ -33,7 +33,8 @@ export function ExportMenu({
   const [busy, setBusy] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const base = slug(`${plan.teamNumber ? `team-${plan.teamNumber}-` : ''}${plan.name}`);
+  // File names: ISO date first, lowercase, hyphens (style guide, Writing mechanics).
+  const base = `${today()}_${slug(`${plan.teamNumber ? `team-${plan.teamNumber}-` : ''}${plan.name}`)}`;
 
   useEffect(() => {
     if (!open) return;
@@ -95,10 +96,10 @@ export function ExportMenu({
     ['Download GeoJSON (Google Earth, QGIS)', () => download(`${base}.geojson`, JSON.stringify(toGeoJSON(plan), null, 2), 'application/geo+json')],
     ['Download inventory (CSV)', () => download(`${base}-inventory.csv`, inventoryCsv(plan), 'text/csv')],
     ['Download element schedule (CSV)', () => download(`${base}-elements.csv`, elementsCsv(plan), 'text/csv')],
-    ['Download sand-table model (STL, 1 in : 0.2 mm)', () => {
+    ['Download sand-table model (STL, 1\u00a0in : 0.2\u00a0mm)', () => {
       const m = buildModel(plan);
       download(`${base}-sand-model.stl`, toAsciiStl(base, m.tris), 'model/stl');
-      onMessage({ text: `Model is ${m.widthMm.toFixed(0)} × ${m.depthMm.toFixed(0)} mm with the ${m.included} elements within ${MODEL_RADIUS_M} m of the pad${m.skipped ? ` (${m.skipped} farther away left out)` : ''}. Add your team number to it before submitting.` });
+      onMessage({ text: `Model is ${m.widthMm.toFixed(0)} × ${m.depthMm.toFixed(0)}\u00a0mm with the ${m.included} elements within ${MODEL_RADIUS_M}\u00a0m of the pad${m.skipped ? ` (${m.skipped} farther away left out)` : ''}. Add your team number to it before submitting.` });
     }],
     null,
     ['Open a site plan file…', () => file.current?.click()],

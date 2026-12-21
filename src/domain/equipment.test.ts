@@ -26,7 +26,7 @@ describe('equipment', () => {
     c.quantity = 2;
     plan.elements.push(c);
     const rows = inventory(plan);
-    expect(rows[0]).toMatchObject({ category: 'Compressed gas', quantity: 2, amount: 'nitrogen, 49 L, 15.2 MPa' });
+    expect(rows[0]).toMatchObject({ category: 'Compressed gas', quantity: 2, amount: 'nitrogen, 49\u00a0L, 15.2\u00a0MPa' });
   });
 });
 

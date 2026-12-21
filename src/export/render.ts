@@ -6,7 +6,9 @@ import { describeSite } from '../domain/sites';
 import type { SitePlan } from '../domain/types';
 import { iconSvg } from '../map/icons';
 import { tileUrl, type TileSpec } from '../map/imagery';
-import { LINE_STYLE, ZONE_LABEL, ZONE_STYLE, zoneLabelText } from '../map/style';
+import { LINE_STYLE, ZONE_LABEL, ZONE_STYLE, zoneDistance } from '../map/style';
+import { C } from '../styles/palette';
+import { today } from '../format';
 
 const VOICE = 'Tomorrow, "Arial Narrow", sans-serif';
 const MONO = '"IBM Plex Mono", ui-monospace, monospace';
@@ -54,7 +56,7 @@ export async function renderPlan(map: L.Map, plan: SitePlan, analysis: Analysis,
   canvas.height = (size.y + titleH) * s;
   const ctx = canvas.getContext('2d')!;
   ctx.scale(s, s);
-  ctx.fillStyle = '#141414';
+  ctx.fillStyle = C.neutral900;
   ctx.fillRect(0, 0, size.x, size.y);
 
   const tiles = opts.tiles;
@@ -71,7 +73,7 @@ export async function renderPlan(map: L.Map, plan: SitePlan, analysis: Analysis,
     if (imagery === 'blocked') {
       ctx.setTransform(s, 0, 0, s, 0, 0);
       ctx.clearRect(0, 0, size.x, size.y + titleH);
-      ctx.fillStyle = '#141414';
+      ctx.fillStyle = C.neutral900;
       ctx.fillRect(0, 0, size.x, size.y);
     }
   }
@@ -79,12 +81,13 @@ export async function renderPlan(map: L.Map, plan: SitePlan, analysis: Analysis,
   const icons = await loadIcons(plan);
   drawOverlay(ctx, map, plan, analysis, opts, icons);
   drawNorthArrow(ctx, size.x - 40, 48);
-  drawTitleBlock(ctx, map, plan, analysis, opts, size, titleH, imagery);
+  drawScaleBar(ctx, map, size);
+  drawTitleBlock(ctx, plan, analysis, opts, size, titleH, imagery);
   return { canvas, imagery };
 }
 
 type IconSet = Map<string, HTMLImageElement>;
-const INKS = ['#ffffff', '#ff453a', '#f2a900'];
+const INKS = [C.neutral0, C.statusDarkWarning, C.statusDarkCaution];
 
 async function loadIcons(plan: SitePlan): Promise<IconSet> {
   const set: IconSet = new Map();
@@ -127,7 +130,7 @@ async function drawTiles(ctx: CanvasRenderingContext2D, map: L.Map, tiles: TileS
   return res.filter(Boolean).length;
 }
 
-function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, color = '#fff') {
+function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, color: string = C.neutral0) {
   ctx.font = font;
   ctx.lineWidth = 3;
   ctx.strokeStyle = 'rgba(0,0,0,0.9)';
@@ -160,17 +163,31 @@ function drawOverlay(ctx: CanvasRenderingContext2D, map: L.Map, plan: SitePlan, 
       const at = pt(destination(z.centre, ZONE_LABEL[z.kind].at, z.radiusM));
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      halo(ctx, zoneLabelText(z.kind, z.radiusM), at.x, at.y, `500 11px ${MONO}`, st.color);
+      // Name as a label (Tomorrow, uppercase, tracked: TYPE-04), distance as data (Plex Mono).
+      const name = ZONE_LABEL[z.kind].text.toUpperCase();
+      const value = zoneDistance(z.radiusM);
+      ctx.font = `500 10px ${VOICE}`;
+      ctx.letterSpacing = '0.8px';
+      const wName = ctx.measureText(name).width;
+      ctx.font = `500 11px ${MONO}`;
+      ctx.letterSpacing = '0px';
+      const wValue = ctx.measureText(value).width;
+      const x0 = at.x - (wName + 6 + wValue) / 2;
+      ctx.textAlign = 'left';
+      ctx.letterSpacing = '0.8px';
+      halo(ctx, name, x0, at.y, `500 10px ${VOICE}`, st.color);
+      ctx.letterSpacing = '0px';
+      halo(ctx, value, x0 + wName + 6, at.y, `500 11px ${MONO}`, st.color);
     }
   }
   // Elements
   for (const e of plan.elements) {
     const t = typeOf(e.type);
     const flagged = analysis.checks.find((c) => c.elementIds.includes(e.id) && (c.severity === 'warning' || c.severity === 'caution'));
-    const ink = flagged?.severity === 'warning' ? '#ff453a' : flagged?.severity === 'caution' ? '#f2a900' : '#ffffff';
+    const ink = flagged?.severity === 'warning' ? C.statusDarkWarning : flagged?.severity === 'caution' ? C.statusDarkCaution : C.neutral0;
     ctx.save();
     if (t.geometry === 'line') {
-      const st = LINE_STYLE[e.type] ?? { color: '#fff', weight: 2 };
+      const st = LINE_STYLE[e.type] ?? { color: C.neutral0, weight: 2 };
       const pts = e.points.map(pt);
       ctx.beginPath();
       pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
@@ -210,8 +227,9 @@ function drawOverlay(ctx: CanvasRenderingContext2D, map: L.Map, plan: SitePlan, 
     const anchor = t.geometry === 'point' ? e.points[0] : e.points[Math.floor(e.points.length / 2)];
     const c = pt(anchor);
     if (t.geometry === 'point') {
-      ctx.font = `700 10px ${VOICE}`;
-      const flag = flagged ? (flagged.severity === 'warning' ? 'WARN' : 'CAUT') : '';
+      ctx.font = `600 10px ${VOICE}`;
+      ctx.letterSpacing = '0.8px';
+      const flag = flagged ? (flagged.severity === 'warning' ? 'WARNING' : 'CAUTION') : '';
       const fw = flag ? ctx.measureText(flag).width + 8 : 0;
       const w = 22 + fw;
       ctx.fillStyle = 'rgba(11,11,11,0.85)';
@@ -224,11 +242,12 @@ function drawOverlay(ctx: CanvasRenderingContext2D, map: L.Map, plan: SitePlan, 
       if (flag) {
         ctx.fillStyle = ink;
         ctx.fillRect(c.x + 11, c.y - 11, fw, 22);
-        ctx.fillStyle = '#000';
+        ctx.fillStyle = C.neutral1000;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText(flag, c.x + 15, c.y + 1);
       }
+      ctx.letterSpacing = '0px';
     }
     if (opts.showLabels) {
       ctx.textAlign = 'center';
@@ -242,8 +261,8 @@ function drawNorthArrow(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.save();
   ctx.fillStyle = 'rgba(11,11,11,0.85)';
   ctx.fillRect(x - 18, y - 30, 36, 56);
-  ctx.strokeStyle = '#fff';
-  ctx.fillStyle = '#fff';
+  ctx.strokeStyle = C.neutral0;
+  ctx.fillStyle = C.neutral0;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(x, y - 20);
@@ -259,6 +278,38 @@ function drawNorthArrow(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.restore();
 }
 
+/** Scale bar in the map's bottom-left corner, on the same dark plate as the north arrow. */
+function drawScaleBar(ctx: CanvasRenderingContext2D, map: L.Map, size: L.Point) {
+  const c = map.getCenter();
+  const p1 = map.latLngToContainerPoint(c);
+  const p2 = map.latLngToContainerPoint(destination({ lat: c.lat, lng: c.lng }, 90, 100));
+  const pxPerM = Math.abs(p2.x - p1.x) / 100;
+  const len = niceLength(Math.min(160, size.x * 0.3) / pxPerM);
+  const bw = len * pxPerM;
+  const x = 22;
+  const y = size.y - 56;
+  ctx.save();
+  ctx.fillStyle = 'rgba(11,11,11,0.85)';
+  ctx.fillRect(x - 10, y - 10, bw + 20, 50);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = C.neutral300;
+  ctx.font = `500 10px ${VOICE}`;
+  ctx.letterSpacing = '0.8px';
+  ctx.fillText('SCALE', x, y - 2);
+  ctx.letterSpacing = '0px';
+  ctx.fillStyle = C.neutral0;
+  ctx.fillRect(x, y + 12, bw / 2, 6);
+  ctx.strokeStyle = C.neutral0;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x, y + 12, bw, 6);
+  ctx.font = `400 11px ${MONO}`;
+  ctx.fillText('0', x, y + 22);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${len}\u00a0m`, x + bw, y + 22);
+  ctx.restore();
+}
+
 function niceLength(maxM: number) {
   const pow = 10 ** Math.floor(Math.log10(maxM));
   for (const m of [5, 2, 1]) if (m * pow <= maxM) return m * pow;
@@ -267,7 +318,6 @@ function niceLength(maxM: number) {
 
 function drawTitleBlock(
   ctx: CanvasRenderingContext2D,
-  map: L.Map,
   plan: SitePlan,
   analysis: Analysis,
   opts: RenderOptions,
@@ -276,26 +326,45 @@ function drawTitleBlock(
   imagery: RenderResult['imagery'],
 ) {
   const y0 = size.y;
-  ctx.fillStyle = '#0b0b0b';
+  ctx.fillStyle = C.neutral950;
   ctx.fillRect(0, y0, size.x, h);
-  ctx.fillStyle = '#3a3a3a';
+  ctx.fillStyle = C.neutral700;
   ctx.fillRect(0, y0, size.x, 1);
+  ctx.letterSpacing = '0px';
+  // Labels: Tomorrow 500, uppercase, tracked (TYPE-04).
+  const label = (text: string, x: number, y: number) => {
+    ctx.fillStyle = C.neutral300;
+    ctx.font = `500 10px ${VOICE}`;
+    ctx.letterSpacing = '0.8px';
+    ctx.fillText(text, x, y);
+    ctx.letterSpacing = '0px';
+  };
+  // Shortens text to fit its column instead of running into the zone legend.
+  const fit = (text: string, maxW: number) => {
+    if (ctx.measureText(text).width <= maxW) return text;
+    let t = text;
+    while (t.length > 1 && ctx.measureText(`${t}…`).width > maxW) t = t.slice(0, -1);
+    return `${t.trimEnd()}…`;
+  };
+
+  // Title column on the left, zone legend on the right.
+  const lx = Math.max(size.x - 280, 300);
+  const colW = lx - 40;
+
   const site = describeSite(plan.origin);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillStyle = '#a3a3a3';
-  ctx.font = `500 10px ${VOICE}`;
-  ctx.fillText('SITE PLAN', 16, y0 + 12);
-  ctx.fillStyle = '#fff';
+  label('SITE PLAN', 16, y0 + 12);
+  ctx.fillStyle = C.neutral0;
   ctx.font = `600 20px ${VOICE}`;
-  ctx.fillText(plan.name, 16, y0 + 26);
+  ctx.fillText(fit(plan.name, colW), 16, y0 + 26);
   ctx.font = `400 12px ${SANS}`;
-  ctx.fillStyle = '#d6d6d6';
-  ctx.fillText(`${plan.teamNumber ? `Team ${plan.teamNumber} · ` : ''}${site.name}`, 16, y0 + 54);
-  const date = new Date().toISOString().slice(0, 10);
+  ctx.fillStyle = C.neutral200;
+  ctx.fillText(fit(`${plan.teamNumber ? `Team ${plan.teamNumber} · ` : ''}${site.name}`, colW), 16, y0 + 54);
+  const date = today();
   const { warning, caution } = analysis.counts;
-  ctx.fillText(`${date} · ${warning} warning${warning === 1 ? '' : 's'}, ${caution} caution${caution === 1 ? '' : 's'}`, 16, y0 + 72);
-  ctx.fillStyle = '#8a8a8a';
+  ctx.fillText(fit(`${date} · ${warning} warning${warning === 1 ? '' : 's'}, ${caution} caution${caution === 1 ? '' : 's'}`, colW), 16, y0 + 72);
+  ctx.fillStyle = C.neutral400;
   ctx.font = `400 10px ${SANS}`;
   const credit = opts.tiles ? `${opts.tiles.attribution}${opts.tiles.attributionUrl ? ` (${opts.tiles.attributionUrl})` : ''}` : '';
   const imageryNote = {
@@ -307,34 +376,9 @@ function drawTitleBlock(
   }[imagery];
   ctx.fillText(imageryNote, 16, y0 + h - 22, size.x - 32);
 
-  // Scale bar
-  const c = map.getCenter();
-  const p1 = map.latLngToContainerPoint(c);
-  const p2 = map.latLngToContainerPoint(destination({ lat: c.lat, lng: c.lng }, 90, 100));
-  const pxPerM = Math.abs(p2.x - p1.x) / 100;
-  const len = niceLength(160 / pxPerM);
-  const bx = Math.min(size.x * 0.42, size.x - 480);
-  const by = y0 + 30;
-  const bw = len * pxPerM;
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(bx, by, bw / 2, 6);
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(bx, by, bw, 6);
-  ctx.font = `400 11px ${MONO}`;
-  ctx.textAlign = 'left';
-  ctx.fillText('0', bx, by + 10);
-  ctx.textAlign = 'right';
-  ctx.fillText(`${len} m`, bx + bw, by + 10);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#a3a3a3';
-  ctx.font = `500 10px ${VOICE}`;
-  ctx.fillText('SCALE', bx, by - 16);
-
   // Zone legend
   const kinds = [...new Set(analysis.zones.map((z) => z.kind))].filter((k) => opts.visibleZones.includes(k));
-  const lx = Math.max(bx + bw + 40, size.x - 280);
-  ctx.fillText('ZONES', lx, y0 + 12);
+  label('ZONES', lx, y0 + 12);
   kinds.slice(0, 8).forEach((k, i) => {
     const col = Math.floor(i / 4);
     const row = i % 4;
@@ -350,7 +394,7 @@ function drawTitleBlock(
     ctx.lineTo(x + 22, y + 6);
     ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = '#d6d6d6';
+    ctx.fillStyle = C.neutral200;
     ctx.font = `400 10px ${SANS}`;
     ctx.fillText(ZONE_LABEL[k].text, x + 28, y);
   });

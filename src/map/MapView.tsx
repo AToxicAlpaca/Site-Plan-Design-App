@@ -5,8 +5,10 @@ import { typeOf } from '../domain/catalog';
 import { destination } from '../domain/geo';
 import type { ElementTypeId, LatLng, SiteElement, SitePlan } from '../domain/types';
 import { iconSvg } from './icons';
+import { reduceMotion } from './motion';
 import type { TileSpec } from './imagery';
-import { LINE_STYLE, TILE_MAX_ZOOM, ZONE_LABEL, ZONE_STYLE, zoneLabelText } from './style';
+import { LINE_STYLE, TILE_MAX_ZOOM, ZONE_LABEL, ZONE_STYLE, zoneDistance } from './style';
+import { C } from '../styles/palette';
 
 export interface MapApi {
   map: L.Map;
@@ -61,6 +63,11 @@ export function MapView(props: Props) {
       zoomControl: true,
       doubleClickZoom: false,
       keyboard: true,
+      // MOT-03: no zoom and fade animation when the user asks for reduced motion.
+      zoomAnimation: !reduceMotion(),
+      fadeAnimation: !reduceMotion(),
+      markerZoomAnimation: !reduceMotion(),
+      inertia: !reduceMotion(),
     });
     L.control.scale({ metric: true, imperial: true, maxWidth: 160 }).addTo(map);
     layers.current = L.layerGroup().addTo(map);
@@ -145,7 +152,7 @@ export function MapView(props: Props) {
         group.addLayer(
           L.tooltip({ permanent: true, direction: 'center', className: 'zone-label' })
             .setLatLng([at.lat, at.lng])
-            .setContent(esc(zoneLabelText(z.kind, z.radiusM))),
+            .setContent(`<span class="zl-name">${esc(ZONE_LABEL[z.kind].text)}</span> <span class="zl-value">${esc(zoneDistance(z.radiusM))}</span>`),
         );
       }
     }
@@ -164,16 +171,16 @@ export function MapView(props: Props) {
     // Draft line/area while placing.
     if (props.placing && props.draft.length) {
       const pts = props.draft.map((p) => [p.lat, p.lng] as [number, number]);
-      group.addLayer(L.polyline(pts, { color: '#4fc3f7', weight: 2, dashArray: '4 4', interactive: false }));
-      for (const p of pts) group.addLayer(L.circleMarker(p, { radius: 4, color: '#4fc3f7', interactive: false }));
+      group.addLayer(L.polyline(pts, { color: C.statusDarkInfo, weight: 2, dashArray: '4 4', interactive: false }));
+      for (const p of pts) group.addLayer(L.circleMarker(p, { radius: 4, color: C.statusDarkInfo, interactive: false }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.plan, props.analysis, props.selectedId, props.visibleZones, props.showLabels, props.draft, props.placing, zoom]);
 
   function drawElement(group: L.LayerGroup, e: SiteElement, selected: boolean, sev: 'w' | 'c' | '', showLabels: boolean) {
     const type = typeOf(e.type);
-    const sel = '#4fc3f7';
-    const ink = sev === 'w' ? '#ff453a' : sev === 'c' ? '#f2a900' : '#ffffff';
+    const sel = C.statusDarkInfo;
+    const ink = sev === 'w' ? C.statusDarkWarning : sev === 'c' ? C.statusDarkCaution : C.neutral0;
     const select = (ev: L.LeafletMouseEvent) => {
       L.DomEvent.stopPropagation(ev);
       if (!cb.current.placing) cb.current.onSelect(e.id);
@@ -184,7 +191,7 @@ export function MapView(props: Props) {
       const poly = L.polygon(fp, {
         color: selected ? sel : ink,
         weight: selected ? 2.5 : 1.5,
-        fillColor: '#0b0b0b',
+        fillColor: C.neutral950,
         fillOpacity: 0.35,
       });
       poly.on('click', select);
@@ -194,12 +201,12 @@ export function MapView(props: Props) {
         const tip = destination(c, e.rotation, Math.max(e.length, 4) * 1.2);
         group.addLayer(L.polyline([[c.lat, c.lng], [tip.lat, tip.lng]], { color: selected ? sel : ink, weight: 2, interactive: false }));
       }
-      const flag = sev ? `<span class="flag ${sev}">${sev === 'w' ? 'WARN' : 'CAUT'}</span>` : '';
-      const color = selected ? sel : sev === 'w' ? '#ff453a' : sev === 'c' ? '#f2a900' : '#ffffff';
+      const flag = sev ? `<span class="flag ${sev}">${sev === 'w' ? 'WARNING' : 'CAUTION'}</span>` : '';
+      const color = selected ? sel : sev === 'w' ? C.statusDarkWarning : sev === 'c' ? C.statusDarkCaution : C.neutral0;
       const icon = L.divIcon({
         className: `el-icon${selected ? ' selected' : ''}${sev ? ` sev-${sev}` : ''}`,
         html: `<span class="sym">${iconSvg(e.type, color, 16)}${flag}</span>`,
-        iconSize: [sev ? 64 : 26, 26],
+        iconSize: [sev ? 92 : 26, 26],
         iconAnchor: [13, 13],
       });
       const m = L.marker([c.lat, c.lng], {
@@ -222,11 +229,11 @@ export function MapView(props: Props) {
     }
     const pts = e.points.map((p) => [p.lat, p.lng] as [number, number]);
     if (type.geometry === 'line') {
-      const st = LINE_STYLE[e.type] ?? { color: '#fff', weight: 2 };
+      const st = LINE_STYLE[e.type] ?? { color: C.neutral0, weight: 2 };
       // Halo under the line so it reads on imagery.
-      group.addLayer(L.polyline(pts, { color: '#000', weight: st.weight + 3, opacity: 0.6, interactive: false }));
+      group.addLayer(L.polyline(pts, { color: C.neutral1000, weight: st.weight + 3, opacity: 0.6, interactive: false }));
       const line = L.polyline(pts, {
-        color: selected ? sel : sev === 'w' ? '#ff453a' : sev === 'c' ? '#f2a900' : st.color,
+        color: selected ? sel : sev === 'w' ? C.statusDarkWarning : sev === 'c' ? C.statusDarkCaution : st.color,
         weight: st.weight,
         dashArray: st.dash,
       });
@@ -238,7 +245,7 @@ export function MapView(props: Props) {
         color: selected ? sel : ink,
         weight: 2,
         dashArray: e.type === 'vegetation-clear-zone' ? '6 4' : undefined,
-        fillColor: e.type === 'personnel-area' ? '#4fc3f7' : '#0b0b0b',
+        fillColor: e.type === 'personnel-area' ? C.statusDarkInfo : C.neutral950,
         fillOpacity: 0.2,
       });
       poly.on('click', select);

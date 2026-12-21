@@ -37,7 +37,7 @@ export function ImageryControl({ imagery }: { imagery: ImageryState }) {
         <Layers size={16} aria-hidden="true" />
         <span className="origin-text">
           <span className="label">Imagery</span>
-          <span className="value">{imagery.fallback ? 'Esri (Google not set up)' : current.short}</span>
+          <span className="value-text">{imagery.fallback ? 'Esri (Google not set up)' : current.short}</span>
         </span>
       </button>
       {open && (
