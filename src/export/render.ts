@@ -6,7 +6,6 @@ import { describeSite } from '../domain/sites';
 import type { SitePlan } from '../domain/types';
 import { iconSvg } from '../map/icons';
 import { tileUrl, type TileSpec } from '../map/imagery';
-import type { OverlayView } from '../map/useOverlay';
 import { LINE_STYLE, ZONE_LABEL, ZONE_STYLE, zoneDistance } from '../map/style';
 import { C } from '../styles/palette';
 import { today } from '../format';
@@ -31,8 +30,6 @@ export interface RenderOptions {
   scale?: number;
   /** The imagery shown on the map, or null to leave it out. */
   tiles: TileSpec | null;
-  /** The team's own image, drawn over the imagery. */
-  overlay?: OverlayView | null;
 }
 
 export interface RenderResult {
@@ -80,8 +77,6 @@ export async function renderPlan(map: L.Map, plan: SitePlan, analysis: Analysis,
       ctx.fillRect(0, 0, size.x, size.y);
     }
   }
-
-  if (opts.overlay) await drawOwnImage(ctx, map, opts.overlay);
 
   const icons = await loadIcons(plan);
   drawOverlay(ctx, map, plan, analysis, opts, icons);
@@ -133,18 +128,6 @@ async function drawTiles(ctx: CanvasRenderingContext2D, map: L.Map, tiles: TileS
   }
   const res = await Promise.all(jobs);
   return res.filter(Boolean).length;
-}
-
-async function drawOwnImage(ctx: CanvasRenderingContext2D, map: L.Map, o: OverlayView) {
-  const img = await loadImage(o.url);
-  if (!img) return;
-  const [[south, west], [north, east]] = o.bounds;
-  const tl = map.latLngToContainerPoint([north, west]);
-  const br = map.latLngToContainerPoint([south, east]);
-  ctx.save();
-  ctx.globalAlpha = o.opacity;
-  ctx.drawImage(img, tl.x, tl.y, br.x - tl.x, br.y - tl.y);
-  ctx.restore();
 }
 
 function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, color: string = C.neutral0) {
@@ -391,8 +374,7 @@ function drawTitleBlock(
     excluded: 'Imagery not included: Google imagery can’t be exported. Plan drawn to scale.',
     off: 'Imagery off. Plan drawn to scale.',
   }[imagery];
-  const own = opts.overlay ? ` · Overlay: ${opts.overlay.credit || 'team’s own image'}` : '';
-  ctx.fillText(`${imageryNote}${own}`, 16, y0 + h - 22, size.x - 32);
+  ctx.fillText(imageryNote, 16, y0 + h - 22, size.x - 32);
 
   // Zone legend
   const kinds = [...new Set(analysis.zones.map((z) => z.kind))].filter((k) => opts.visibleZones.includes(k));

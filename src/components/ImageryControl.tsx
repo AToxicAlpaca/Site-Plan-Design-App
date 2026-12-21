@@ -1,12 +1,11 @@
-import { ImagePlus, Layers } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { IMAGERY, imageryById } from '../map/imagery';
 import type { ImageryState } from '../map/useImagery';
-import type { OverlayState } from '../map/useOverlay';
 
 const KEY_HELP = 'https://developers.google.com/maps/documentation/tile/get-api-key';
 
-export function ImageryControl({ imagery, overlay, onAlign }: { imagery: ImageryState; overlay: OverlayState; onAlign: () => void }) {
+export function ImageryControl({ imagery }: { imagery: ImageryState }) {
   const [open, setOpen] = useState(false);
   const [keyText, setKeyText] = useState(imagery.googleKey);
   const root = useRef<HTMLDivElement>(null);
@@ -38,10 +37,7 @@ export function ImageryControl({ imagery, overlay, onAlign }: { imagery: Imagery
         <Layers size={16} aria-hidden="true" />
         <span className="origin-text">
           <span className="label">Imagery</span>
-          <span className="value-text">
-            {imagery.fallback ? 'Esri (Google not set up)' : current.short}
-            {overlay.view ? ' + your image' : ''}
-          </span>
+          <span className="value-text">{imagery.fallback ? 'Esri (Google not set up)' : current.short}</span>
         </span>
       </button>
       {open && (
@@ -92,40 +88,6 @@ export function ImageryControl({ imagery, overlay, onAlign }: { imagery: Imagery
               </p>
             </form>
           )}
-          <div className="own-image">
-            <span className="label">Your own image</span>
-            {overlay.image ? (
-              <>
-                <label className="check-row">
-                  <input type="checkbox" checked={overlay.image.visible} onChange={(e) => overlay.update({ visible: e.target.checked })} />
-                  <span>Show {overlay.image.name || 'image'}</span>
-                </label>
-                <label className="field" htmlFor="overlay-opacity" style={{ marginBottom: 0 }}>
-                  <span>Opacity {Math.round(overlay.image.opacity * 100)}%</span>
-                  <input id="overlay-opacity" type="range" min={20} max={100} step={5} value={Math.round(overlay.image.opacity * 100)} onChange={(e) => overlay.update({ opacity: Number(e.target.value) / 100 })} />
-                </label>
-                <div className="row">
-                  <button type="button" onClick={() => { setOpen(false); onAlign(); }}>
-                    Line up again
-                  </button>
-                  <button type="button" className="quiet" onClick={() => { if (window.confirm('Remove your image from this browser?')) overlay.remove(); }}>
-                    Remove
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <span className="muted imagery-foot" style={{ marginTop: 0 }}>
-                  Line up a Google Maps screenshot, drone photo or site map on the plan. It stays in this browser.
-                </span>
-                <button type="button" className="with-icon" onClick={() => { setOpen(false); onAlign(); }}>
-                  <ImagePlus size={16} aria-hidden="true" />
-                  Add your own image…
-                </button>
-              </>
-            )}
-            {overlay.error && <p className="error-text">{overlay.error}</p>}
-          </div>
           <p className="muted imagery-foot">Imagery can be years old. Check the ground on site before you build.</p>
         </div>
       )}

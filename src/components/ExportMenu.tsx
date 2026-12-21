@@ -6,7 +6,6 @@ import type { SitePlan } from '../domain/types';
 import { elementsCsv, inventoryCsv, toGeoJSON } from '../export/data';
 import { renderPlan } from '../export/render';
 import type { TileSpec } from '../map/imagery';
-import type { OverlayView } from '../map/useOverlay';
 import { buildReport } from '../export/report';
 import { buildModel, MODEL_RADIUS_M, toAsciiStl } from '../export/stl';
 import { download, slug, today } from '../format';
@@ -17,7 +16,6 @@ export function ExportMenu({
   analysis,
   map,
   tiles,
-  overlay,
   visibleZones,
   showLabels,
   onMessage,
@@ -26,7 +24,6 @@ export function ExportMenu({
   analysis: Analysis;
   map: L.Map | null;
   tiles: TileSpec | null;
-  overlay: OverlayView | null;
   visibleZones: ZoneKind[];
   showLabels: boolean;
   onMessage: (m: { text: string; error?: boolean } | null) => void;
@@ -54,7 +51,7 @@ export function ExportMenu({
 
   async function image() {
     if (!map) return null;
-    const r = await renderPlan(map, plan, analysis, { visibleZones, showLabels, tiles, overlay });
+    const r = await renderPlan(map, plan, analysis, { visibleZones, showLabels, tiles });
     const notes: Partial<Record<typeof r.imagery, string>> = {
       blocked: 'The imagery service did not allow export, so the image shows the plan on a plain background.',
       none: 'The imagery service sent nothing for this view, so the image shows the plan on a plain background.',

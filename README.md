@@ -23,12 +23,6 @@ Pick the background with the **Imagery** button at the top right of the map. The
 
 Image exports draw the imagery shown on the map, with its credit in the title block.
 
-At the Launch Canada site, Sentinel-2's yearly mosaics show the access roads cut in 2020 and the area logged in 2021, so imagery older than that (Esri, Ontario) shows forest there.
-
-### Your own image
-
-**Imagery → Add your own image** lines up any north-up picture on the plan: a screenshot of Google Maps in satellite view (the most current free option), a drone photo, or a site map. Mark two landmarks far apart on the image and paste each one's coordinates (right-click the spot in Google Maps and click the coordinates to copy them). The app works out position and scale, warns if the two points disagree, and shows the image over the imagery with adjustable opacity. It is kept in the browser (IndexedDB), not in the plan file, and image exports include it with the credit you enter. Use it within the terms of whoever made the image.
-
 ## Rules the checks use
 
 | Check | Source |
